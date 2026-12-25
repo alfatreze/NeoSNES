@@ -1,7 +1,7 @@
 # Name | group | can the Pocket do it | settings
 Original | Start | |
 Smooth | Classic | Built | sm_bg=1 sm_fr=1 sm_sp=1
-Smooth + Merge | Classic | Built | sm_bg=1 sm_fr=1 sm_sp=1 ded=2
+Smooth + Merge | Classic | Built | sm_bg=1 sm_fr=1 sm_sp=1 ded=1
 Dedither | Classic | Built | ded=1
 S-Video | Classic | Built | tv=1
 Composite | Classic | Built | tv=2

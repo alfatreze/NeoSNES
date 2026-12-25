@@ -16,7 +16,7 @@ Rounds stair-stepped edges and keeps flat areas flat.
 
 ## Smooth + Merge
 
-Smooth, plus checkerboard shading merged into real in-between colors. It can also merge very thin sprite details, such as small score numbers.
+Smooth, plus checkerboard shading merged into real in-between colors.
 
 ![Smooth + Merge next to the original](images/smooth-merge.webp)
 
