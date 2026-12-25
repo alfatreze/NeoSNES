@@ -17,6 +17,7 @@ namespace TileImpl {
 		{
 			GFX.S[Offset + N] = MATH::Calc(GFX.ScreenColors[Pix], GFX.SubScreen[Offset + N], GFX.SubZBuffer[Offset + N]);
 			GFX.DB[Offset + N] = Z2;
+			GFX.LB[Offset + N] = LayerTag<MATH>(Offset + N, Z2, GFX.ScreenColors[Pix], GFX.S[Offset + N]);
 		}
 	}
 

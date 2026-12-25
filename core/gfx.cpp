@@ -38,6 +38,30 @@ static void DrawBackgroundOffsetMosaic (int, uint8, uint8, int);
 static inline void DrawBackgroundMode7 (int, void (*DrawMath) (uint32, uint32, int), void (*DrawNomath) (uint32, uint32, int), int);
 static inline void DrawBackdrop (void);
 static inline void RenderScreen (bool8);
+
+// NeoSNES: view 0 is the normal picture
+struct SView { uint16 *Screen, *SubScreen; uint8 *Z, *SubZ; uint32 *Layer, *SubLayer; int Hide; };
+static struct SView	Views[NEO_VIEWS + 1];
+static int	NextHide[NEO_VIEWS] = { -1, -1, -1 };
+
+const uint32_t *NeoLayers (void) { return Views[0].Layer; }
+const uint16_t *NeoView (int i) { return Views[i + 1].Screen; }
+void NeoHide (int i, int mask) { NextHide[i] = mask; }
+
+static void UseView (int i)
+{
+	GFX.Screen     = Views[i].Screen;
+	GFX.SubScreen  = Views[i].SubScreen;
+	GFX.ZBuffer    = Views[i].Z;
+	GFX.SubZBuffer = Views[i].SubZ;
+	GFX.Layer      = Views[i].Layer;
+	GFX.SubLayer   = Views[i].SubLayer;
+	Settings.BG_Forced = Views[i].Hide;
+}
+
+#define EACH_VIEW(i) \
+	for (int i = NEO_VIEWS; i >= 0; i--) \
+		if (Views[i].Hide >= 0 && (UseView(i), true))
 static uint16 get_crosshair_color (uint8);
 static void S9xDisplayStringType (const char *, int, int, bool, int);
 
@@ -60,6 +84,19 @@ bool8 S9xGraphicsInit (void)
 	GFX.SubScreen  = (uint16 *) malloc(GFX.ScreenSize * sizeof(uint16));
 	GFX.ZBuffer    = (uint8 *)  malloc(GFX.ScreenSize);
 	GFX.SubZBuffer = (uint8 *)  malloc(GFX.ScreenSize);
+
+	for (int i = 0; i <= NEO_VIEWS; i++)
+	{
+		struct SView	*v = &Views[i];
+		v->Screen    = i ? (uint16 *) calloc(GFX.ScreenSize + 64 * MAX_SNES_WIDTH, sizeof(uint16)) : GFX.Screen;
+		v->SubScreen = i ? (uint16 *) calloc(GFX.ScreenSize, sizeof(uint16)) : GFX.SubScreen;
+		v->Z         = i ? (uint8 *)  calloc(GFX.ScreenSize, 1) : GFX.ZBuffer;
+		v->SubZ      = i ? (uint8 *)  calloc(GFX.ScreenSize, 1) : GFX.SubZBuffer;
+		v->Layer     = (uint32 *) calloc(GFX.ScreenSize + 64 * MAX_SNES_WIDTH, sizeof(uint32));
+		v->SubLayer  = (uint32 *) calloc(GFX.ScreenSize, sizeof(uint32));
+		v->Hide      = i ? -1 : 0;
+	}
+	UseView(0);
 
 	if (!GFX.ZERO || !GFX.SubScreen || !GFX.ZBuffer || !GFX.SubZBuffer)
 	{
@@ -177,8 +214,15 @@ void S9xStartScreenRefresh (void)
 		PPU.RecomputeClipWindows = TRUE;
 		IPPU.PreviousLine = IPPU.CurrentLine = 0;
 
-		memset(GFX.ZBuffer, 0, GFX.ScreenSize);
-		memset(GFX.SubZBuffer, 0, GFX.ScreenSize);
+		for (int i = 0; i < NEO_VIEWS; i++)
+			Views[i + 1].Hide = NextHide[i];
+
+		EACH_VIEW(i)
+		{
+			memset(GFX.ZBuffer, 0, GFX.ScreenSize);
+			memset(GFX.SubZBuffer, 0, GFX.ScreenSize);
+			memset(GFX.Layer, 0, GFX.ScreenSize * sizeof(uint32));
+		}
 	}
 
 	if (++IPPU.FrameCount == (uint32)Memory.ROMFramesPerSecond)
@@ -317,6 +361,7 @@ static inline void RenderScreen (bool8 sub)
 		if (GFX.DoInterlace && S9xInterlaceField())
 			GFX.S += GFX.RealPPL;
 		GFX.DB = GFX.ZBuffer;
+		GFX.LB = GFX.Layer;
 		GFX.Clip = IPPU.Clip[0];
 		BGActive = Memory.FillRAM[0x212c] & ~Settings.BG_Forced;
 		D = 32;
@@ -325,6 +370,7 @@ static inline void RenderScreen (bool8 sub)
 	{
 		GFX.S = GFX.SubScreen;
 		GFX.DB = GFX.SubZBuffer;
+		GFX.LB = GFX.SubLayer;
 		GFX.Clip = IPPU.Clip[1];
 		BGActive = Memory.FillRAM[0x212d] & ~Settings.BG_Forced;
 		D = (Memory.FillRAM[0x2130] & 2) << 4; // 'do math' depth flag
@@ -347,6 +393,7 @@ static inline void RenderScreen (bool8 sub)
 	#define DO_BG(n, pal, depth, hires, offset, Zh, Zl, voffoff) \
 		if (BGActive & (1 << n)) \
 		{ \
+			GFX.Tag = n + 2; \
 			BG.StartPalette = pal; \
 			BG.EnableMath = !sub && (Memory.FillRAM[0x2131] & (1 << n)); \
 			BG.TileSizeH = (!hires && PPU.BG[n].BGSize) ? 16 : 8; \
@@ -415,12 +462,14 @@ static inline void RenderScreen (bool8 sub)
 			if (BGActive & 0x01)
 			{
 				BG.EnableMath = !sub && (Memory.FillRAM[0x2131] & 1);
+				GFX.Tag = 2;
 				DrawBackgroundMode7(0, GFX.DrawMode7BG1Math, GFX.DrawMode7BG1Nomath, D);
 			}
 
 			if ((Memory.FillRAM[0x2133] & 0x40) && (BGActive & 0x02))
 			{
 				BG.EnableMath = !sub && (Memory.FillRAM[0x2131] & 2);
+				GFX.Tag = 3;
 				DrawBackgroundMode7(1, GFX.DrawMode7BG2Math, GFX.DrawMode7BG2Nomath, D);
 			}
 
@@ -431,6 +480,7 @@ static inline void RenderScreen (bool8 sub)
 
 	BG.EnableMath = !sub && (Memory.FillRAM[0x2131] & 0x20);
 
+	GFX.Tag = 6;
 	DrawBackdrop();
 }
 
@@ -460,6 +510,7 @@ void S9xUpdateScreen (void)
 		if (!IPPU.DoubleWidthPixels && (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.PseudoHires))
 		{
 			// Have to back out of the regular speed hack
+			EACH_VIEW(i)
 			for (uint32 y = 0; y < GFX.StartY; y++)
 			{
 				uint16	*p = GFX.Screen + y * GFX.PPL + 255;
@@ -467,6 +518,10 @@ void S9xUpdateScreen (void)
 
 				for (int x = 255; x >= 0; x--, p--, q -= 2)
 					*q = *(q + 1) = *p;
+
+				uint32	*l = GFX.Layer + y * GFX.PPL;
+				for (int x = 255; x >= 0; x--)
+					l[x * 2] = l[x * 2 + 1] = l[x];
 			}
 
 			IPPU.DoubleWidthPixels = TRUE;
@@ -480,13 +535,19 @@ void S9xUpdateScreen (void)
 			GFX.PPL = GFX.RealPPL << 1;
 			GFX.DoInterlace = 2;
 
+			EACH_VIEW(i)
 			for (int32 y = (int32) GFX.StartY - 2; y >= 0; y--)
+			{
 				memmove(GFX.Screen + (y + 1) * GFX.PPL, GFX.Screen + y * GFX.RealPPL, GFX.PPL * sizeof(uint16));
+				memmove(GFX.Layer + (y + 1) * GFX.PPL, GFX.Layer + y * GFX.RealPPL, GFX.PPL * sizeof(uint32));
+			}
 		}
 
 		if ((Memory.FillRAM[0x2130] & 0x30) != 0x30 && (Memory.FillRAM[0x2131] & 0x3f))
 			GFX.FixedColour = BUILD_PIXEL(IPPU.XB[PPU.FixedColourRed], IPPU.XB[PPU.FixedColourGreen], IPPU.XB[PPU.FixedColourBlue]);
 
+		EACH_VIEW(i)
+		{
 		if (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.PseudoHires ||
 			((Memory.FillRAM[0x2130] & 0x30) != 0x30 && (Memory.FillRAM[0x2130] & 2) && (Memory.FillRAM[0x2131] & 0x3f) && (Memory.FillRAM[0x212d] & 0x1f)))
 			// If hires (Mode 5/6 or pseudo-hires) or math is to be done
@@ -494,11 +555,14 @@ void S9xUpdateScreen (void)
 			RenderScreen(TRUE);
 
 		RenderScreen(FALSE);
+		}
 	}
 	else
 	{
 		const uint16	black = BUILD_PIXEL(0, 0, 0);
 
+		EACH_VIEW(i)
+		{
 		GFX.S = GFX.Screen + GFX.StartY * GFX.PPL;
 		if (GFX.DoInterlace && S9xInterlaceField())
 			GFX.S += GFX.RealPPL;
@@ -506,6 +570,7 @@ void S9xUpdateScreen (void)
 		for (uint32 l = GFX.StartY; l <= GFX.EndY; l++, GFX.S += GFX.PPL)
 			for (int x = 0; x < IPPU.RenderedScreenWidth; x++)
 				GFX.S[x] = black;
+		}
 	}
 
 	IPPU.PreviousLine = IPPU.CurrentLine;
@@ -784,6 +849,7 @@ static void DrawOBJS (int D)
 			}
 
 			GFX.Z2 = D + PPU.OBJ[S].Priority * 4;
+			GFX.Tag = 1 | (S << 16) | (PPU.OBJ[S].Palette << 24);
 
 			int	DrawMode = 3;
 			int	clip = 0, next_clip = -1000;

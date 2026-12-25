@@ -20,6 +20,8 @@ namespace TileImpl {
 			if ((OffsetInLine + 2 * N) == 0 || (OffsetInLine + 2 * N) == GFX.RealPPL)
 				GFX.S[Offset + 2 * N] = MATH::Calc((GFX.ClipColors ? 0 : GFX.SubScreen[Offset + 2 * N]), GFX.RealScreenColors[Pix], GFX.SubZBuffer[Offset + 2 * N]);
 			GFX.DB[Offset + 2 * N] = GFX.DB[Offset + 2 * N + 1] = Z2;
+			GFX.LB[Offset + 2 * N + 1] = LayerTag<MATH>(Offset + 2 * N, Z2, GFX.ScreenColors[Pix], GFX.S[Offset + 2 * N + 1]);
+			GFX.LB[Offset + 2 * N] = GFX.SubLayer[Offset + 2 * N];	// the even columns show the subscreen
 		}
 	}
 

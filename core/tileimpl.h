@@ -145,6 +145,7 @@ namespace TileImpl {
 		{
 			return Main;
 		}
+		static alwaysinline bool UsesSub(uint8 SD) { return false; }
 	};
 	typedef NOMATH Blend_None;
 
@@ -155,6 +156,7 @@ namespace TileImpl {
 		{
 			return Op::fn(Main, (SD & 0x20) ? Sub : GFX.FixedColour);
 		}
+		static alwaysinline bool UsesSub(uint8 SD) { return SD & 0x20; }
 	};
 	typedef REGMATH<COLOR_ADD> Blend_Add;
 	typedef REGMATH<COLOR_SUB> Blend_Sub;
@@ -167,6 +169,7 @@ namespace TileImpl {
 		{
 			return GFX.ClipColors ? Op::fn(Main, GFX.FixedColour) : Op::fn1_2(Main, GFX.FixedColour);
 		}
+		static alwaysinline bool UsesSub(uint8 SD) { return false; }
 	};
 	typedef MATHF1_2<COLOR_ADD> Blend_AddF1_2;
 	typedef MATHF1_2<COLOR_SUB> Blend_SubF1_2;
@@ -178,10 +181,21 @@ namespace TileImpl {
 		{
 			return GFX.ClipColors ? REGMATH<Op>::Calc(Main, Sub, SD) : (SD & 0x20) ? Op::fn1_2(Main, Sub) : Op::fn(Main, GFX.FixedColour);
 		}
+		static alwaysinline bool UsesSub(uint8 SD) { return SD & 0x20; }
 	};
 	typedef MATHS1_2<COLOR_ADD> Blend_AddS1_2;
 	typedef MATHS1_2<COLOR_SUB> Blend_SubS1_2;
 	typedef MATHS1_2<COLOR_ADD_BRIGHTNESS> Blend_AddS1_2Brightness;
+
+	// The layer that won, plus the subscreen layer blended into it, unless that adds nothing
+	template<class MATH>
+	static alwaysinline uint32 LayerTag(uint32 o, uint8 Z, uint16 Before, uint16 After)
+	{
+		uint32	t = GFX.Tag | (Z & 31) << 3;
+		if (MATH::UsesSub(GFX.SubZBuffer[o]) && (After != Before || GFX.SubScreen[o] || GFX.Tag == 6))
+			t |= (GFX.SubLayer[o] & 0xff) << 8 | ((GFX.Tag & 7) == 1 ? 0 : GFX.SubLayer[o] & 0xffff0000);
+		return t;
+	}
 
 	template<
 		template<class PIXEL_> class TILE,

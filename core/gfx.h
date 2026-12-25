@@ -22,6 +22,10 @@ struct SGFX
 	uint8	*SubZBuffer;
 	uint16	*S;
 	uint8	*DB;
+	uint32	*Layer;				// per pixel: bits 0-2 layer (1 sprites, 2-5 BG1-BG4, 6 backdrop), 3-7 depth,
+	uint32	*SubLayer;			// 8-15 the same for what shows through it, 16-22 sprite number, 24-26 sprite palette
+	uint32	*LB;
+	uint32	Tag;				// the above without depth, for what is being drawn
 	uint16	*ZERO;
 	uint32	PPL;				// number of pixels on each of Screen buffer
 	uint32	LinesPerTile;		// number of lines in 1 tile (4 or 8 due to interlace)
@@ -123,6 +127,14 @@ extern uint8		mul_brightness[16][32];
 extern uint8		brightness_cap[64];
 extern struct SBG	BG;
 extern struct SGFX	GFX;
+
+// NeoSNES: the layer map, and up to 3 extra pictures of the same frame with layers hidden
+#define NEO_VIEWS 3
+extern "C" {
+const uint32_t *NeoLayers (void);
+const uint16_t *NeoView (int);
+void NeoHide (int, int);	// view, mask of hidden layers (bit 4 = sprites), or -1 for no view
+}
 
 #define H_FLIP		0x4000
 #define V_FLIP		0x8000
