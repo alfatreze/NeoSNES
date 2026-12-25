@@ -4,6 +4,48 @@ NeoSNES is a Super NES emulator for the Mac that treats the picture as layers. I
 
 It is a fork of [Snes9x](https://github.com/snes9xgit/snes9x) 1.62.3 with a new Mac app around it. It started as a place to try out video filters for the Analogue Pocket.
 
+## Looks
+
+The original is always on the left. Click a picture to see every pixel.
+
+### Little Diorama
+
+Inspired by Octopath Traveler: a small model world in evening sun, with blur near and far, long shadows, and floating dust.
+
+![Little Diorama next to the original](docs/images/little-diorama.webp)
+
+### Real Light
+
+Bright things light up what is around them, and solid things block the light.
+
+![Real Light next to the original](docs/images/real-light.webp)
+
+### Torch
+
+The hero carries a light. Walls and characters block it, and brightness moves in steps like pixel art.
+
+![Torch next to the original](docs/images/torch.webp)
+
+### Light Shafts
+
+Sunbeams from above, cut by whatever is in their way.
+
+![Light Shafts next to the original](docs/images/light-shafts.webp)
+
+### Painted
+
+Soft shapes with clear color areas, like paint. New for NeoSNES.
+
+![Painted next to the original](docs/images/painted.webp)
+
+### Around the Clock
+
+Inspired by Sea of Stars: a full day passes in 90 seconds. These are two moments of it.
+
+![Around the Clock next to the original](docs/images/around-the-clock.webp)
+
+**[See all 34 looks](docs/README.md):** [Classic](docs/classic.md), [Smoothing](docs/smoothing.md), [Layers](docs/layers.md), [Light](docs/light.md), [Motion and Inspired By](docs/motion-and-inspired.md)
+
 ## What it does
 
 - **Looks:** over 30 presets, from simple smoothing to real light that walls and characters block. Every setting can be changed live and saved as your own look.
