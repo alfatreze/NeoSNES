@@ -55,8 +55,8 @@ Inspired by Sea of Stars: a full day passes in 90 seconds. These are two moments
 ## What it does
 
 - **Looks:** over 40 presets, from simple smoothing to real light that walls and characters block. Every setting can be changed live and saved as your own look.
-- **Pocket mode:** shows only what an Analogue Pocket core could plausibly do. Settings marked with a seal are built into a core already, the ones with a question mark are estimates, and the rest are off.
-- **Screens:** nine picture tubes, from a Sony studio monitor to a green computer screen, modeled from the beam to the glass.
+- **Pocket mode:** shows only what an Analogue Pocket core could plausibly do. Settings marked with a seal are built into a core already, the ones with a question mark are estimates, and the rest are off. It draws the Pocket at its real size on your display, and previews a tube filter for the core.
+- **Screens:** nine picture tubes, from a Sony studio monitor to a green computer screen, modeled from the beam to the glass and fitted to the pixels of your display.
 - **Split view:** compare any look with the original, or Pocket mode with the full effects.
 - **Game browser:** covers or a list, with categories and a search that knows names, genres, regions, and the extra chips inside cartridges. Try "superfx" or "sa1".
 - **Settings per game:** kept in one small file for each game.
@@ -91,20 +91,25 @@ This makes `NeoSNES.app` in the same folder. `./build.sh release` makes the down
 
 ## Keys
 
-| Key | |
-|---|---|
-| Arrows | D-pad |
-| X, Z, S, A | A, B, X, Y |
-| Q, W | L, R |
-| Return, Shift | Start, Select |
-| Space, `.` | Pause, next frame |
-| Tab | Fast, while held |
-| `[`, `]` | Previous look, next look |
-| `/` | Split view, drag to move it |
-| C | Original picture, while held |
-| P | Pocket mode |
+| Key | Controller | |
+|---|---|---|
+| Arrows | D-pad or left stick | D-pad |
+| X, Z, S, A | Right, bottom, top, left button | A, B, X, Y |
+| Q, W | L1, R1 | L, R |
+| Return, Shift | Menu, Options | Start, Select |
+| Space, `.` | L2 + right, L2 + bottom button | Pause, next frame |
+| Tab | R2 | Fast, while held |
+| `[`, `]` | L2 + D-pad left, right | Previous look, next look |
+| `/` | L2 + D-pad up | Split view, drag to move it |
+| C | Right stick press | Original picture, while held |
+| P | L2 + D-pad down | Pocket mode |
+| ⌘S, ⌘L | L2 + R1, L2 + L1 | Save state, load state |
 
-Game controllers should work too, but have not been tested yet. Click a character to make the torch and trails follow it.
+Change any of them in **NeoSNES → Settings…** (⌘,) or with the controller button in the toolbar. Click a button in the drawing or the list, then press a key or a button. If it was already in use, the two trade places. The game pauses while that window is in front, and everything you press lights up there.
+
+Controllers go through macOS, so any that it supports as a game controller should work. None has been tested yet. Buttons are matched by position, or by letter if you prefer.
+
+Click a character to make the torch and trails follow it.
 
 ## Limits
 
@@ -120,7 +125,9 @@ Game controllers should work too, but have not been tested yet. Click a characte
 - `app/Tubes.h`: the numbers for each picture tube
 - `app/Looks.txt`, `app/Params.h`, `app/Genres.txt`: the presets, the settings, and the genres
 - `app/main.swift`, `app/Library.swift`: the window and the game browser
+- `app/Input.swift`, `app/Buttons.swift`: keys and controllers, and the window to change them
 - `tests/check.m`: draws a scene with any look, without a window
+- `tests/mapping.swift`: checks keys and controllers without hardware
 
 ## License
 

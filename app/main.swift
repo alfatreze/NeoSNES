@@ -1,7 +1,6 @@
 import SwiftUI
 import zlib
 import MetalKit
-import GameController
 import UniformTypeIdentifiers
 
 struct Param: Identifiable { let id: Int; let key, section, label: String; let min, max, def: Float; let options: [String]; let toggle: Bool; let pocket: Int }
@@ -21,26 +20,30 @@ struct Look: Identifiable, Hashable { let name, group, pocket, set: String; var 
     var loading = true
     var query = ""
     var category = "all"
-    var browsing = true { didSet { if playing { lab.paused = browsing || paused }; if !browsing { DispatchQueue.main.async { if let g = GameView.now { g.window?.makeFirstResponder(g) } } } } }
+    var browsing = true { didSet { if playing { hold() }; if browsing { input.release() }; if !browsing { DispatchQueue.main.async { if let g = GameView.now { g.window?.makeFirstResponder(g) } } } } }
     var grid = UserDefaults.standard.object(forKey: "grid") as? Bool ?? true { didSet { UserDefaults.standard.set(grid, forKey: "grid") } }
     var favorites = Set(UserDefaults.standard.stringArray(forKey: "favorites") ?? []) { didSet { UserDefaults.standard.set(Array(favorites), forKey: "favorites") } }
     var played = UserDefaults.standard.dictionary(forKey: "played") as? [String: Date] ?? [:] { didSet { UserDefaults.standard.set(played, forKey: "played") } }
     var folders = (UserDefaults.standard.stringArray(forKey: "folders") ?? []).map { URL(fileURLWithPath: $0) } { didSet { UserDefaults.standard.set(folders.map(\.path), forKey: "folders") } }
-    var pocket = UserDefaults.standard.bool(forKey: "pocket") { didSet { lab.pocket = pocket; UserDefaults.standard.set(pocket, forKey: "pocket"); if ownLook { saveGame() } } }
+    var pocket = UserDefaults.standard.bool(forKey: "pocket") { didSet { lab.pocket = pocket; size(); UserDefaults.standard.set(pocket, forKey: "pocket"); if ownLook { saveGame() } } }
     var against = true { didSet { lab.against = against } } // in Pocket mode, compare with the full effects
     var ownLook = false // this game always starts with its own look
     var crc = ""
     var slot = 1
     var compare: Float = 0 { didSet { lab.compare = compare } }
     var volume: Float = 0.8 { didSet { lab.volume = volume; UserDefaults.standard.set(volume, forKey: "volume") } }
-    var scale = 0 { didSet { lab.scaleMode = Int32(scale); UserDefaults.standard.set(scale, forKey: "scale") } }
+    var scale = 0 { didSet { size(); UserDefaults.standard.set(scale, forKey: "scale") } }
+    var pocketScale = 4 { didSet { size(); UserDefaults.standard.set(pocketScale, forKey: "pocketScale") } } // Pocket mode has its own picture size
+    func size() { lab.scaleMode = Int32(pocket ? pocketScale : scale) }
     var showLooks = UserDefaults.standard.object(forKey: "showLooks") as? Bool ?? true { didSet { UserDefaults.standard.set(showLooks, forKey: "showLooks") } }
     var showSettings = UserDefaults.standard.object(forKey: "showSettings") as? Bool ?? true { didSet { UserDefaults.standard.set(showSettings, forKey: "showSettings") } }
     var folds: [String: Bool] = [:]
     var used: Set<String> = [] // sections the look uses start open
     func isOpen(_ s: String) -> Bool { folds[s] ?? (used.isEmpty ? s == "Smoothing" : used.contains(s)) }
     func uses(_ s: String) -> Bool { params.contains { $0.section == s && v[$0.id] != $0.def } }
-    var paused = false { didSet { lab.paused = paused || browsing } }
+    var paused = false { didSet { hold() } }
+    var mapping = false { didSet { hold() } } // the Controls window is in front
+    func hold() { lab.paused = paused || browsing || mapping }
 
     init() {
         params = (0..<Int(kParamCount)).map { i in
@@ -50,7 +53,7 @@ struct Look: Identifiable, Hashable { let name, group, pocket, set: String; var 
         v = params.map(\.def)
         let d = UserDefaults.standard
         volume = d.object(forKey: "volume") as? Float ?? 0.8; lab.volume = volume
-        scale = d.integer(forKey: "scale"); lab.scaleMode = Int32(scale)
+        scale = min(2, d.integer(forKey: "scale")); pocketScale = d.object(forKey: "pocketScale") as? Int ?? 4; size()
         readLooks()
         let a = CommandLine.arguments
         if a.count > 1, FileManager.default.fileExists(atPath: a[1]) { DispatchQueue.main.async { self.open(URL(fileURLWithPath: a[1])) } }
@@ -122,35 +125,36 @@ struct Look: Identifiable, Hashable { let name, group, pocket, set: String; var 
     }
 }
 let model = Model()
+let input = Input(store: .standard)
+let testing = ProcessInfo.processInfo.environment["NEO_SHOT"] != nil
+
+func act(_ j: Int, _ down: Bool) {
+    if j < 12 { model.lab.button(Int32(j), down: down); return }
+    switch jobs[j].key {
+    case "fast": model.lab.fast = down
+    case "original": model.lab.compare = down ? 1 : model.compare
+    case _ where !down: break
+    case "pause": model.paused.toggle()
+    case "frame": model.paused = true; model.lab.stepOne = true
+    case "previous": model.step(-1)
+    case "next": model.step(1)
+    case "split": model.compare = model.compare > 0 ? 0 : 0.5
+    case "pocket": model.pocket.toggle()
+    case "save": delegate.saveState()
+    case "load": delegate.loadState()
+    default: break
+    }
+}
+func keyHint(_ k: String) -> String { let l = input.map.inputs(jobs.firstIndex { $0.key == k }!, 0); return l.isEmpty ? "" : " (" + l.map(keyName).joined(separator: ", ") + ")" }
 
 final class GameView: MTKView {
-    static let keys: [UInt16: Int32] = [126: 0, 125: 1, 123: 2, 124: 3, 7: 4, 6: 5, 1: 6, 0: 7, 12: 8, 13: 9, 36: 10]
     static weak var now: GameView?
     var area: NSTrackingArea?
     override var acceptsFirstResponder: Bool { true }
-    override func keyDown(with e: NSEvent) {
-        if e.modifierFlags.contains(.command) { super.keyDown(with: e); return }
-        if let b = Self.keys[e.keyCode] { model.lab.button(b, down: true); return }
-        if e.keyCode == 48 { model.lab.fast = true; return }
-        if e.keyCode == 8 { model.lab.compare = 1; return }
-        if e.isARepeat && e.keyCode != 47 { return }
-        switch e.keyCode {
-        case 49: model.paused.toggle()
-        case 35: model.pocket.toggle()
-        case 47: model.paused = true; model.lab.stepOne = true
-        case 33: model.step(-1)
-        case 30: model.step(1)
-        case 44: model.compare = model.compare > 0 ? 0 : 0.5
-        default: break
-        }
-    }
-    override func keyUp(with e: NSEvent) {
-        if let b = Self.keys[e.keyCode] { model.lab.button(b, down: false) }
-        if e.keyCode == 48 { model.lab.fast = false }
-        if e.keyCode == 8 { model.lab.compare = model.compare }
-    }
-    override func flagsChanged(with e: NSEvent) { model.lab.button(11, down: e.modifierFlags.contains(.shift)) }
-    override func resignFirstResponder() -> Bool { for i in 0..<12 { model.lab.button(Int32(i), down: false) }; model.lab.fast = false; return true }
+    override func keyDown(with e: NSEvent) { if e.modifierFlags.contains(.command) { super.keyDown(with: e) } else { input.key(e.keyCode, true, again: e.isARepeat) } }
+    override func keyUp(with e: NSEvent) { input.key(e.keyCode, false) }
+    override func flagsChanged(with e: NSEvent) { input.flags(e.keyCode, e.modifierFlags.rawValue) }
+    override func resignFirstResponder() -> Bool { input.release(); return true }
     override func updateTrackingAreas() { if let a = area { removeTrackingArea(a) }; area = NSTrackingArea(rect: bounds, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self); addTrackingArea(area!) }
     func track(_ e: NSEvent) { let p = convert(e.locationInWindow, from: nil); model.lab.mouse = CGPoint(x: p.x / bounds.width, y: 1 - p.y / bounds.height) }
     override func mouseMoved(with e: NSEvent) { track(e) }
@@ -159,25 +163,18 @@ final class GameView: MTKView {
 }
 struct Screen: NSViewRepresentable {
     func makeNSView(context: Context) -> GameView {
-        let v = GameView(frame: .zero, device: MTLCreateSystemDefaultDevice()); v.colorPixelFormat = .bgra8Unorm; v.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1); v.preferredFramesPerSecond = 120; v.delegate = model.lab; GameView.now = v
+        let v = GameView(frame: .zero, device: MTLCreateSystemDefaultDevice()); v.colorPixelFormat = .bgra8Unorm; v.colorspace = CGColorSpace(name: CGColorSpace.sRGB); v.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1); v.preferredFramesPerSecond = 120; v.delegate = model.lab; GameView.now = v
         DispatchQueue.main.async { v.window?.makeFirstResponder(v) }
         return v
     }
     func updateNSView(_ v: GameView, context: Context) {}
-}
-func pollPad() {
-    guard let g = GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad else { return }
-    var m: Int32 = 0; let x = g.leftThumbstick.xAxis.value, y = g.leftThumbstick.yAxis.value
-    let b = [g.dpad.up.isPressed || y > 0.5, g.dpad.down.isPressed || y < -0.5, g.dpad.left.isPressed || x < -0.5, g.dpad.right.isPressed || x > 0.5, g.buttonB.isPressed, g.buttonA.isPressed, g.buttonY.isPressed, g.buttonX.isPressed, g.leftShoulder.isPressed, g.rightShoulder.isPressed, g.buttonMenu.isPressed, g.buttonOptions?.isPressed ?? false]
-    for (i, p) in b.enumerated() where p { m |= 1 << Int32(i) }
-    model.lab.pad(m)
 }
 
 // ---------------------------------------------------------------- window
 let edge: CGFloat = 16 // the one margin used everywhere
 struct Setting: View {
     let p: Param; @Bindable var m = model
-    static let help = ["gi": "Bright things light the scene. Walls and characters block the light", "steps": "Light in chunky bands instead of a smooth fade", "keep": "Brings back small details such as eyes and sparkles", "rush": "Blurs the far scenery during fast moves", "ao": "A soft shade where things touch the ground", "lantern": "Every character gives off a little light", "relief": "Gives flat surfaces depth under light"]
+    static let help = ["gi": "Bright things light the scene. Walls and characters block the light", "steps": "Light in chunky bands instead of a smooth fade", "keep": "Brings back small details such as eyes and sparkles", "rush": "Blurs the far scenery during fast moves", "ao": "A soft shade where things touch the ground", "lantern": "Every character gives off a little light", "relief": "Gives flat surfaces depth under light", "lsize": "Larger scanlines and stripes, easier to see on a small screen", "stripe": "The colored stripes or dots of the tube. Auto shows them, except in Pocket mode", "gain": "In Pocket mode there are two steps: normal, and half again as bright from 125%"]
     var x: Float { m.v[p.id] }
     var off: Bool { m.pocket && p.pocket == 2 }
     var value: String {
@@ -192,7 +189,7 @@ struct Setting: View {
         HStack(spacing: 8) {
             HStack(spacing: 5) { Text(p.label).lineLimit(1); if m.pocket, p.section != "This game" { Image(systemName: ["checkmark.seal.fill", "questionmark.circle", "nosign"][p.pocket]).font(.caption2).foregroundStyle(p.pocket == 0 ? .green : .secondary) } }.frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(x == p.def ? .secondary : .primary)
             if p.toggle { Toggle("", isOn: Binding(get: { x > 0.5 }, set: { m.set(p.id, $0 ? 1 : 0) })).toggleStyle(.switch).labelsHidden() }
-            else if !p.options.isEmpty { Picker("", selection: Binding(get: { Int(x + 0.5) }, set: { m.set(p.id, Float($0)) })) { ForEach(p.options.indices.filter { neoHasFFmpeg() || p.section != "Smoothing" || !(2...4).contains($0) }, id: \.self) { Text(p.options[$0]).tag($0).selectionDisabled(m.pocket && p.section == "Smoothing" && $0 > 1) } }.labelsHidden().frame(width: 152, alignment: .trailing) }
+            else if !p.options.isEmpty { Picker("", selection: Binding(get: { Int(x + 0.5) }, set: { m.set(p.id, Float($0)) })) { ForEach(p.options.indices.filter { neoHasFFmpeg() || p.section != "Smoothing" || !(2...4).contains($0) }, id: \.self) { Text(p.options[$0]).tag($0).selectionDisabled(m.pocket && (p.section == "Smoothing" && $0 > 1 || p.key == "scr" && $0 > 3)) } }.labelsHidden().frame(width: 152, alignment: .trailing) }
             else {
                 Slider(value: Binding(get: { x }, set: { m.set(p.id, $0) }), in: p.min...p.max).frame(width: 108)
                 Text(value).monospacedDigit().foregroundStyle(.secondary).frame(width: 36, alignment: .trailing)
@@ -215,7 +212,7 @@ struct Controls: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack { Text(m.look?.name ?? "").font(.headline).lineLimit(1); if m.edited { Text("Changed").font(.caption).foregroundStyle(.orange) } }
-                if m.pocket { let n = m.params.filter { $0.pocket == 2 && $0.key != "keep" && m.v[$0.id] != $0.def }.count + (m.v[0...2].contains { $0 > 1.5 } ? 1 : 0); Text(n == 0 ? "Pocket mode: everything in this look could work, by today's estimate." : "Pocket mode: \(n) effect\(n == 1 ? "" : "s") of this look left out or simplified.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                if m.pocket { let n = m.params.filter { ($0.pocket == 2 || ($0.key == "scr" && m.v[$0.id] > 3.5)) && $0.key != "keep" && m.v[$0.id] != $0.def }.count + (m.v[0...2].contains { $0 > 1.5 } ? 1 : 0); Text(n == 0 ? "Pocket mode: everything in this look could work, by today's estimate." : "Pocket mode: \(n) effect\(n == 1 ? "" : "s") of this look left out or simplified.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                 else if let t = m.look?.pocket, !t.isEmpty { Text("On the Pocket: " + t).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                 HStack(spacing: 8) {
                     Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString((m.look?.name ?? "") + ": " + m.text, forType: .string); m.message = "Settings copied as text" }.help("Copy these settings as text")
@@ -278,7 +275,7 @@ struct Bar: View {
             if m.playing { Text(z[0]).monospacedDigit().help(m.stats); if z.count > 3 { Text(z[3...].joined(separator: ", ")) } }
             Spacer(minLength: 12); if m.playing { Text(m.message).lineLimit(1) }; Spacer(minLength: 12)
             if m.compare > 0, m.pocket { Picker("", selection: $m.against) { Text("Left: Original").tag(false); Text("Left: Full Effects").tag(true) }.labelsHidden().frame(width: 138).help("What the left side shows") }
-            Picker("", selection: $m.scale) { Text("Fill").tag(0); Text("Whole Steps").tag(1); Text("Square Pixels").tag(2) }.labelsHidden().frame(width: 124).help("Picture size")
+            Picker("", selection: m.pocket ? $m.pocketScale : $m.scale) { if m.pocket { Text("Real Size").tag(4); Text("Pixel for Pixel").tag(3); Divider() }; Text("Fill").tag(0); Text("Whole Steps").tag(1); Text("Square Pixels").tag(2) }.labelsHidden().frame(width: 124).help(m.pocket ? "Real Size shows the Pocket as large as it is in your hand" : "Picture size")
             HStack(spacing: 6) { Image(systemName: m.volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 18); Slider(value: $m.volume, in: 0...1).frame(width: 84) }.help("Volume")
         }.font(.caption).controlSize(.small).foregroundStyle(.secondary).padding(.horizontal, edge).frame(height: 34).background(Color(nsColor: .windowBackgroundColor))
     }
@@ -294,11 +291,12 @@ struct Main: View {
         .toolbar {
             ToolbarItem(placement: .navigation) { Button { m.showLooks.toggle() } label: { Label("Sidebar", systemImage: "sidebar.left") }.help("Show or hide the sidebar (⌃⌘S)") }
             ToolbarItem(placement: .navigation) { Button { m.browsing.toggle() } label: { Label("Games", systemImage: m.browsing && m.playing ? "chevron.left" : "square.grid.2x2") }.help(m.browsing ? "Back to the game (⇧⌘L)" : "Choose another game (⇧⌘L)").disabled(!m.playing) }
+            ToolbarItem(placement: .primaryAction) { Button { delegate.controls() } label: { Label("Controls", systemImage: "gamecontroller") }.help("Keys and controller (⌘,)") }
             if !m.browsing {
-                ToolbarItem(placement: .primaryAction) { Toggle(isOn: $m.pocket) { Label("Pocket Mode", systemImage: "rectangle.portrait.and.arrow.right").labelStyle(.titleOnly) }.toggleStyle(.button).help("Show only what the Analogue Pocket core could do (P)") }
+                ToolbarItem(placement: .primaryAction) { Toggle(isOn: $m.pocket) { Label("Pocket Mode", systemImage: "rectangle.portrait.and.arrow.right").labelStyle(.titleOnly) }.toggleStyle(.button).help("Show only what the Analogue Pocket core could do" + keyHint("pocket")) }
                 ToolbarItemGroup(placement: .primaryAction) {
-                    Button { m.paused.toggle() } label: { Label(m.paused ? "Play" : "Pause", systemImage: m.paused ? "play.fill" : "pause.fill") }.help("Pause (Space)")
-                    Button { m.compare = m.compare > 0 ? 0 : 0.5 } label: { Label("Compare", systemImage: m.compare > 0 ? "rectangle.lefthalf.filled" : "rectangle.split.2x1") }.help("Split the picture (/). Drag to move it")
+                    Button { m.paused.toggle() } label: { Label(m.paused ? "Play" : "Pause", systemImage: m.paused ? "play.fill" : "pause.fill") }.help("Pause" + keyHint("pause"))
+                    Button { m.compare = m.compare > 0 ? 0 : 0.5 } label: { Label("Compare", systemImage: m.compare > 0 ? "rectangle.lefthalf.filled" : "rectangle.split.2x1") }.help("Split the picture\(keyHint("split")). Drag to move it")
                     Button { m.screenshot() } label: { Label("Picture", systemImage: "camera") }.help("Save a picture to the Desktop")
                 }
                 if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
@@ -308,33 +306,39 @@ struct Main: View {
     }
 }
 final class Delegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
-    var window: NSWindow!
+    var window: NSWindow!, buttons: ButtonsWindow?
     let slots = NSMenu(title: "State Slot")
     func applicationDidFinishLaunching(_ n: Notification) {
-        NSApp.setActivationPolicy(ProcessInfo.processInfo.environment["NEO_SHOT"] != nil ? .accessory : .regular); menus()
+        NSApp.setActivationPolicy(testing ? .accessory : .regular); menus()
         let c = NSHostingController(rootView: Main().frame(minHeight: 560)); c.sizingOptions = [.minSize]; c.sceneBridgingOptions = [.toolbars]
         window = NSWindow(contentViewController: c); window.styleMask = [.titled, .closable, .miniaturizable, .resizable]; window.toolbarStyle = .unified; window.isRestorable = false; window.title = model.playing ? model.lab.title : "NeoSNES"
         window.setContentSize(NSSize(width: 1380, height: 820)); window.center(); window.setFrameAutosaveName("main")
-        if ProcessInfo.processInfo.environment["NEO_SHOT"] != nil { window.orderBack(nil) } // a check never takes the keyboard
+        if testing { window.orderBack(nil) } // a check never takes the keyboard
         else { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
-        Timer.scheduledTimer(withTimeInterval: 1 / 120, repeats: true) { _ in pollPad() }
+        input.send = act; input.live = { model.playing && !model.browsing && !model.mapping && (self.window.isKeyWindow || testing) }; input.watch()
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: nil, queue: .main) { _ in input.release() }
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in self.buttons?.close() }
         // for checking the window without a person: a picture of it, then quit
         for k in (ProcessInfo.processInfo.environment["NEO_KEYS"] ?? "").split(separator: ",") { // key@second:length, for the same check
             let z = k.split(whereSeparator: { "@:".contains($0) }).compactMap { Double($0) }
-            for (t, d) in [(NSEvent.EventType.keyDown, 0.0), (.keyUp, z[2])] { DispatchQueue.main.asyncAfter(deadline: .now() + z[1] + d) { if let e = NSEvent.keyEvent(with: t, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: self.window.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(z[0])) { self.window.sendEvent(e) } } }
+            for (t, d) in [(NSEvent.EventType.keyDown, 0.0), (.keyUp, z[2])] { DispatchQueue.main.asyncAfter(deadline: .now() + z[1] + d) { let bit: UInt = [56: 0x20002, 60: 0x20004, 59: 0x40001, 62: 0x42000, 58: 0x80020, 61: 0x80040][Int(z[0])] ?? 0, w: NSWindow = self.buttons?.isVisible == true ? self.buttons! : self.window; if let e = NSEvent.keyEvent(with: bit != 0 ? .flagsChanged : t, location: .zero, modifierFlags: NSEvent.ModifierFlags(rawValue: d == 0 ? bit : 0), timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(z[0])) { w.sendEvent(e) } } }
         }
         for k in (ProcessInfo.processInfo.environment["NEO_STEPS"] ?? "").split(separator: ",") { // second:step=value, inside this app only
             let z = k.split(separator: ":", maxSplits: 1), w = z[1].split(separator: "=", maxSplits: 1).map(String.init), x = w.count > 1 ? w[1] : ""
-            DispatchQueue.main.asyncAfter(deadline: .now() + (Double(z[0]) ?? 0)) { switch w[0] { case "find": model.query = x; case "category": model.query = ""; model.category = x; case "grid": model.grid = x == "1"; case "play": if let g = model.shown.first { model.open(g.best.url) }; case "pocket": model.pocket = x == "1"; case "split": model.compare = Float(x) ?? 0; case "games": model.browsing = x == "1"; case "looks": model.showLooks = x == "1"; case "settings": model.showSettings = x == "1"; case "look": if let l = model.looks.first(where: { $0.name == x }) { model.apply(l) }; case "own": model.ownLook = x == "1"; model.saveGame(); case "fold": model.folds[x] = true; case "state": _ = model.lab.readState(x); default: break } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (Double(z[0]) ?? 0)) { switch w[0] { case "find": model.query = x; case "category": model.query = ""; model.category = x; case "grid": model.grid = x == "1"; case "play": if let g = model.shown.first { model.open(g.best.url) }; case "pocket": model.pocket = x == "1"; case "split": model.compare = Float(x) ?? 0; case "games": model.browsing = x == "1"; case "looks": model.showLooks = x == "1"; case "settings": model.showSettings = x == "1"; case "size": if model.pocket { model.pocketScale = Int(x) ?? 0 } else { model.scale = Int(x) ?? 0 }; case "look": if let l = model.looks.first(where: { $0.name == x }) { model.apply(l) }; case "own": model.ownLook = x == "1"; model.saveGame(); case "fold": model.folds[x] = true; case "state": _ = model.lab.readState(x)
+                case "controls": if x == "0" { self.buttons?.close() } else { self.controls(); input.device = x == "controller" ? 1 : 0 }
+                case "pad": let s = Set(x.split(separator: "+").map(String.init)); if input.pretend == nil { input.pretend = "Test Controller" }; input.pads(ObjectIdentifier(self), s) // press these on a controller that is not there
+                case "job": if let j = jobs.firstIndex(where: { $0.key == x }) { input.start(j) }
+                case "dark": NSApp.appearance = NSAppearance(named: x == "1" ? .darkAqua : .aqua); default: break } }
         }
-        if let p = ProcessInfo.processInfo.environment["NEO_SHOT"] { DispatchQueue.main.asyncAfter(deadline: .now() + (Double(ProcessInfo.processInfo.environment["NEO_WAIT"] ?? "6") ?? 6)) { print(model.stats, model.message, model.lab.soundReport() ?? "", "focus", self.window.firstResponder is GameView); for w in NSApp.windows { print(w.windowNumber, type(of: w), w.frame, w.isVisible, w.occlusionState.contains(.visible), w.screen?.frame ?? .zero) }; if let w = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }), let c = w.contentView?.superview, let r = c.bitmapImageRepForCachingDisplay(in: c.bounds) { c.cacheDisplay(in: c.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: p)) }; try? model.lab.png(false)?.write(to: URL(fileURLWithPath: p + ".game.png")); if let n = ProcessInfo.processInfo.environment["NEO_NEXT"] { model.open(URL(fileURLWithPath: n)) } else { NSApp.terminate(nil) } } }
+        if let p = ProcessInfo.processInfo.environment["NEO_SHOT"] { DispatchQueue.main.asyncAfter(deadline: .now() + (Double(ProcessInfo.processInfo.environment["NEO_WAIT"] ?? "6") ?? 6)) { print(model.stats, model.message, model.lab.soundReport() ?? "", "focus", self.window.firstResponder is GameView); for w in NSApp.windows { print(w.windowNumber, type(of: w), w.frame, w.isVisible, w.occlusionState.contains(.visible), w.screen?.frame ?? .zero) }; if let w = self.buttons?.isVisible == true ? self.buttons : NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }), let c = w.contentView?.superview, let r = c.bitmapImageRepForCachingDisplay(in: c.bounds) { c.cacheDisplay(in: c.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: p)) }; try? model.lab.png(false)?.write(to: URL(fileURLWithPath: p + ".game.png")); if let n = ProcessInfo.processInfo.environment["NEO_NEXT"] { model.open(URL(fileURLWithPath: n)) } else { NSApp.terminate(nil) } } }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { true }
     func item(_ m: NSMenu, _ t: String, _ a: Selector, _ k: String, shift: Bool = false) { let i = m.addItem(withTitle: t, action: a, keyEquivalent: k); if shift { i.keyEquivalentModifierMask = [.command, .shift] } }
     func menus() {
         let bar = NSMenu()
         func menu(_ t: String) -> NSMenu { let i = bar.addItem(withTitle: t, action: nil, keyEquivalent: ""); let m = NSMenu(title: t); i.submenu = m; return m }
-        item(menu("NeoSNES"), "Quit NeoSNES", #selector(NSApplication.terminate(_:)), "q")
+        let n = menu("NeoSNES"); item(n, "Settings…", #selector(controls), ","); n.addItem(.separator()); item(n, "Quit NeoSNES", #selector(NSApplication.terminate(_:)), "q")
         let f = menu("File"); item(f, "Open Game…", #selector(openGame), "o"); item(f, "Games", #selector(library), "l", shift: true); item(f, "Close", #selector(NSWindow.performClose(_:)), "w")
         let e = menu("Edit"); item(e, "Copy", #selector(NSText.copy(_:)), "c"); item(e, "Paste", #selector(NSText.paste(_:)), "v"); item(e, "Select All", #selector(NSText.selectAll(_:)), "a")
         let g = menu("Game"); item(g, "Save State", #selector(saveState), "s"); item(g, "Load State", #selector(loadState), "l"); g.addItem(.separator())
@@ -343,6 +347,10 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         item(g, "Reset", #selector(reset), "r"); g.addItem(.separator()); item(g, "Reload Shaders and Looks", #selector(reload), "r", shift: true)
         let v = menu("View"); v.addItem(withTitle: "Sidebar", action: #selector(looksPanel), keyEquivalent: "s").keyEquivalentModifierMask = [.command, .control]; v.addItem(withTitle: "Settings Panel", action: #selector(settingsPanel), keyEquivalent: "i").keyEquivalentModifierMask = [.command, .option]; item(v, "Pocket Mode", #selector(pocketMode), "p", shift: true); v.addItem(.separator()); let x = v.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f"); x.keyEquivalentModifierMask = [.command, .control]
         NSApp.mainMenu = bar
+    }
+    @objc func controls() {
+        if buttons == nil { buttons = ButtonsWindow(input) { model.mapping = $0 } }
+        input.release(); model.mapping = true; if testing { buttons!.orderBack(nil) } else { buttons!.makeKeyAndOrderFront(nil) }
     }
     @objc func openGame() { model.choose() }
     @objc func library() { if model.playing { model.browsing.toggle() } }

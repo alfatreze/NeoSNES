@@ -69,16 +69,46 @@ A blue flash, then a yellow-green glow that lasts for seconds.
 5. **Glass:** light trapped in the faceplate comes back as a faint ring around bright things.
 6. **Your screen:** colors it cannot show move toward gray at the same brightness. On an HDR display, bright lines go above normal white.
 
+## Fitting your display
+
+An LCD or OLED pixel is made of red, green, and blue parts that sit next to each other. **Display pixels** works out the light for each part where it really is. **Auto** does this on a Mac's built-in display at its native resolution. For another display, choose its layout.
+
+The stripes of a tube can be finer than your pixels. Stripes a few pixels wide are resized to a whole number of pixels, which avoids slow color bands. When they are too fine to show, they are left out. Magnify to see them at their true size.
+
+Set the picture size to **Whole Steps** to give every scanline the same number of pixels.
+
+## Tube size
+
+A scanline on a small picture is thinner than on a real set, so it is harder to see. **Tube size** makes the scanlines and stripes 1.5 or 2 times larger, while the game keeps its own pixels and sharpness. **Stripes** turns the colored stripes, slots, or dots off or on.
+
+## On the Pocket
+
+**Pocket mode** shows what a tube filter in a Pocket core would send: 800x612 pixels, worked out with the same whole numbers as the core. It can draw a PVM and a TV.
+
+Held at 35 cm, a scanline on the Pocket looks about as fine as on a 20 inch TV two meters away, and much finer than on a PVM at a desk. A **Tube size** of 1.5x comes close to the PVM.
+
+The Pocket's screen is too coarse for real PVM stripes. **Stripes** set to **On** draws wider ones instead, and also makes the picture brighter in most scenes.
+
+![The Pocket's PVM at three sizes, and its TV](images/screen-pocket.webp)
+
+Pocket mode has two picture sizes of its own:
+
+- **Real Size** draws the Pocket as large as it is in your hand. Most displays have fewer pixels in that space than the Pocket, so the finest scanlines look softer and less even than on the real screen. In a short window, the lower part of the Pocket is cut off.
+- **Pixel for Pixel** shows each pixel of the core's picture as one pixel of your display. On a MacBook that is about 1.2 times the size of the Pocket's screen.
+
 ## Where the numbers come from
 
 | | Source |
 |---|---|
+| PVM-20L5 spot and stripe width | Fitted to close-up photos of a real Sony BVM-20F1U, a tube of the same size. One white pixel comes out within about 9% of the photo |
 | Color of the red, green, and blue phosphors | A measured monitor ([Psychtoolbox](https://github.com/Psychtoolbox-3/Psychtoolbox-3)). For the PVMs and the TV, green is adjusted to the SMPTE C standard |
 | Stripe spacing of the PVMs, fading of P1 and P3 | Published figures |
+| Living Room TV | Spacing and glass from Philips data sheets, spot and mask shape from photos of two Philips sets |
+| Spot size of the green, amber, and black and white tubes | Philips data sheets |
 | Halo size, light trapped in the glass | Optics |
-| Spot size, width of the stripes, focus in the corners, glass tint, the home TV, and the PC monitor | Estimates |
+| PVM-2030 and Radar P7 spots, the PC monitor, focus in the corners | Estimates |
 | Fading of P39, P4, and P7 | Estimates |
 
-No tube here has been compared with a real one yet. Curved glass, the visible scan within a picture, and the faint afterglow of color tubes are left out.
+Photos show size and shape well, but not exact brightness, so gamma is still the usual 2.4. Curved glass, the visible scan within a picture, and the faint afterglow of color tubes are left out.
 
 [All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · [Layers](layers.md) · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md) · **Screens**
