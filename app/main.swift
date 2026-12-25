@@ -64,6 +64,7 @@ struct Look: Identifiable, Hashable { let name, group, pocket, set: String; var 
         let t = (try? String(contentsOfFile: Bundle.main.resourcePath! + "/Looks.txt", encoding: .utf8)) ?? ""
         looks = t.split(separator: "\n").filter { !$0.hasPrefix("#") }.compactMap { l in
             let p = l.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+            if p.count >= 4, !neoHasFFmpeg(), p[3].range(of: "sm_(bg|fr|sp)=[234]\\b", options: .regularExpression) != nil { return nil }
             return p.count >= 4 ? Look(name: p[0], group: p[1], pocket: p[2], set: p[3]) : nil
         }
         let mine = UserDefaults.standard.dictionary(forKey: "mine") as? [String: String] ?? [:]
@@ -191,7 +192,7 @@ struct Setting: View {
         HStack(spacing: 8) {
             HStack(spacing: 5) { Text(p.label).lineLimit(1); if m.pocket, p.section != "This game" { Image(systemName: ["checkmark.seal.fill", "questionmark.circle", "nosign"][p.pocket]).font(.caption2).foregroundStyle(p.pocket == 0 ? .green : .secondary) } }.frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(x == p.def ? .secondary : .primary)
             if p.toggle { Toggle("", isOn: Binding(get: { x > 0.5 }, set: { m.set(p.id, $0 ? 1 : 0) })).toggleStyle(.switch).labelsHidden() }
-            else if !p.options.isEmpty { Picker("", selection: Binding(get: { Int(x + 0.5) }, set: { m.set(p.id, Float($0)) })) { ForEach(p.options.indices, id: \.self) { Text(p.options[$0]).tag($0).selectionDisabled(m.pocket && p.section == "Smoothing" && $0 > 1) } }.labelsHidden().frame(width: 152, alignment: .trailing) }
+            else if !p.options.isEmpty { Picker("", selection: Binding(get: { Int(x + 0.5) }, set: { m.set(p.id, Float($0)) })) { ForEach(p.options.indices.filter { neoHasFFmpeg() || p.section != "Smoothing" || !(2...4).contains($0) }, id: \.self) { Text(p.options[$0]).tag($0).selectionDisabled(m.pocket && p.section == "Smoothing" && $0 > 1) } }.labelsHidden().frame(width: 152, alignment: .trailing) }
             else {
                 Slider(value: Binding(get: { x }, set: { m.set(p.id, $0) }), in: p.min...p.max).frame(width: 108)
                 Text(value).monospacedDigit().foregroundStyle(.secondary).frame(width: 36, alignment: .trailing)
@@ -310,10 +311,12 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     var window: NSWindow!
     let slots = NSMenu(title: "State Slot")
     func applicationDidFinishLaunching(_ n: Notification) {
-        NSApp.setActivationPolicy(.regular); menus()
+        NSApp.setActivationPolicy(ProcessInfo.processInfo.environment["NEO_SHOT"] != nil ? .accessory : .regular); menus()
         let c = NSHostingController(rootView: Main().frame(minHeight: 560)); c.sizingOptions = [.minSize]; c.sceneBridgingOptions = [.toolbars]
         window = NSWindow(contentViewController: c); window.styleMask = [.titled, .closable, .miniaturizable, .resizable]; window.toolbarStyle = .unified; window.isRestorable = false; window.title = model.playing ? model.lab.title : "NeoSNES"
-        window.setContentSize(NSSize(width: 1380, height: 820)); window.center(); window.setFrameAutosaveName("main"); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        window.setContentSize(NSSize(width: 1380, height: 820)); window.center(); window.setFrameAutosaveName("main")
+        if ProcessInfo.processInfo.environment["NEO_SHOT"] != nil { window.orderBack(nil) } // a check never takes the keyboard
+        else { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
         Timer.scheduledTimer(withTimeInterval: 1 / 120, repeats: true) { _ in pollPad() }
         // for checking the window without a person: a picture of it, then quit
         for k in (ProcessInfo.processInfo.environment["NEO_KEYS"] ?? "").split(separator: ",") { // key@second:length, for the same check

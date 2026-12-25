@@ -65,6 +65,13 @@ typedef struct{uint32_t rgb[256*240],lens[256*240];uint8_t tag[256*240];uint32_t
 const NeoParam*neoParam(int i){return &kParams[i];}
 void neoSet(int i,float v){gP[i]=v;} float neoGet(int i){return gP[i];}
 
+BOOL neoHasFFmpeg(void){
+#ifdef FFMPEG
+  return &avfilter_graph_alloc!=NULL;
+#else
+  return NO;
+#endif
+}
 @implementation Engine{
   NSString*_dir,*_base; BOOL _loaded,_quit; NSThread*_thread; NSLock*_run,*_swap; Frame*_work,*_ready; long _shown; int _input[2];
   simd_float2 _hero,_heroV; uint8_t _prev[256*240]; uint32_t _prevRGB[256*240]; float _near[3],_hudCov; int _frontNow; Track _tr8[24]; int _heroT; simd_float2 _pick; Box _box[128]; uint8_t _who[256*240],_z[256*240]; long _count; float _lx,_ly;int _ldx,_ldy; double _emuMs,_gpuMs; double _fps;long _fpsN;double _fpsT;

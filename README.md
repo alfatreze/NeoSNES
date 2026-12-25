@@ -14,6 +14,22 @@ It is a fork of [Snes9x](https://github.com/snes9xgit/snes9x) 1.62.3 with a new 
 
 NeoSNES comes with no games. It lists the ones in your OpenEmu library, covers included, and any folder you add. OpenEmu's files are only read.
 
+## Install
+
+You need a Mac with Apple silicon and macOS 14 or later.
+
+1. Download the `.dmg` from [Releases](https://github.com/alfatreze/NeoSNES/releases/latest), open it, and drag **NeoSNES** to **Applications**.
+2. Open NeoSNES once. macOS will say it cannot check the app, because it has an ad-hoc signature and no Apple notarization. Close that message.
+3. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+
+If macOS says the app is damaged, clear the download flag once and open it normally:
+
+```bash
+xattr -cr "/Applications/NeoSNES.app"
+```
+
+The download leaves out hq2x, hq4x, xBR, and the one look that uses xBR on sprites. They need FFmpeg, so build NeoSNES yourself to get them.
+
 ## Build
 
 You need a Mac with macOS 14 or later and Xcode or its command line tools.
@@ -22,7 +38,7 @@ You need a Mac with macOS 14 or later and Xcode or its command line tools.
 ./build.sh
 ```
 
-This makes `NeoSNES.app` in the same folder. hq2x, hq4x, and xBR come from FFmpeg and are included if Homebrew has it installed (`brew install ffmpeg`).
+This makes `NeoSNES.app` in the same folder. `./build.sh release` makes the download in `dist/`. hq2x, hq4x, and xBR come from FFmpeg and are included if Homebrew has it installed (`brew install ffmpeg`).
 
 ## Keys
 

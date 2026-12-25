@@ -17,4 +17,5 @@ extern const NeoParam kParams[]; extern const int kParamCount; extern float gP[6
 - (BOOL)render; - (NSData *)png:(BOOL)original;
 - (NSString *)stats; - (void)heroAtMouse; - (NSString *)soundReport;
 @end
+BOOL neoHasFFmpeg(void); // hq2x, hq4x, and xBR
 void neoSet(int i,float v); float neoGet(int i); const NeoParam *neoParam(int i);
