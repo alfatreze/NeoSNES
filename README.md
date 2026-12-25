@@ -1,0 +1,63 @@
+![NeoSNES](art/banner.png)
+
+NeoSNES is a Super NES emulator for the Mac that treats the picture as layers. It knows which background or sprite drew every pixel, so it can light, shade, smooth, or blur each one on its own while you play.
+
+It is a fork of [Snes9x](https://github.com/snes9xgit/snes9x) 1.62.3 with a new Mac app around it. It started as a place to try out video filters for the Analogue Pocket.
+
+## What it does
+
+- **Looks:** over 30 presets, from simple smoothing to real light that walls and characters block. Every setting can be changed live and saved as your own look.
+- **Pocket mode:** shows only what an Analogue Pocket core could plausibly do. Settings marked with a seal are built into a core already, the ones with a question mark are estimates, and the rest are off.
+- **Split view:** compare any look with the original, or Pocket mode with the full effects.
+- **Game browser:** covers or a list, with categories and a search that knows names, genres, regions, and the extra chips inside cartridges. Try "superfx" or "sa1".
+- **Settings per game:** kept in one small file for each game.
+
+NeoSNES comes with no games. It lists the ones in your OpenEmu library, covers included, and any folder you add. OpenEmu's files are only read.
+
+## Build
+
+You need a Mac with macOS 14 or later and Xcode or its command line tools.
+
+```bash
+./build.sh
+```
+
+This makes `NeoSNES.app` in the same folder. hq2x, hq4x, and xBR come from FFmpeg and are included if Homebrew has it installed (`brew install ffmpeg`).
+
+## Keys
+
+| Key | |
+|---|---|
+| Arrows | D-pad |
+| X, Z, S, A | A, B, X, Y |
+| Q, W | L, R |
+| Return, Shift | Start, Select |
+| Space, `.` | Pause, next frame |
+| Tab | Fast, while held |
+| `[`, `]` | Previous look, next look |
+| `/` | Split view, drag to move it |
+| C | Original picture, while held |
+| P | Pocket mode |
+
+Game controllers should work too, but have not been tested yet. Click a character to make the torch and trails follow it.
+
+## Limits
+
+- No multitap, mouse, light gun, or Satellaview support.
+- Pocket mode is an estimate until an effect has been built and measured.
+- Games are kept as they are: saves and states go to `~/Library/Application Support/NeoSNES`.
+
+## Where things are
+
+- `core/`: Snes9x, plus the layer output in `gfx.cpp`, `gfx.h`, and `tileimpl*`
+- `app/Engine.m`: runs the core, finds the hero and the front scenery, and draws the picture
+- `app/Looks.metal`: the effects
+- `app/Looks.txt`, `app/Params.h`, `app/Genres.txt`: the presets, the settings, and the genres
+- `app/main.swift`, `app/Library.swift`: the window and the game browser
+- `tests/check.m`: draws a scene with any look, without a window
+
+## License
+
+NeoSNES follows the [Snes9x license](LICENSE): free to use, change, and share for non-commercial purposes, with the notice kept. It may not be sold or used to promote a commercial product.
+
+NeoSNES is not affiliated with or endorsed by the Snes9x team or Nintendo. Super NES is a trademark of Nintendo.
