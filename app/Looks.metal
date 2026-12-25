@@ -84,7 +84,7 @@ kernel void compose(R base[[texture(0)]],R cls[[texture(1)]],S near[[texture(2)]
   if(g.y>=uint(u.h)){o.write(float4(0,0,0,1),g);return;}
   int2 q=int2(g); float2 f=float2(q)+.5,uv=f/float2(256,240); float4 k=cls.read(g); float3 a=base.read(g).rgb,c=a; bool sp=k.r>.5,fr=k.g>.5,hud=k.b>.5,over=k.a<.25;
   if(hud){o.write(float4(a,1),g);return;}
-  bool layers=int(u.front)&3,far=!sp&&!fr&&layers; auto C=[&](int x,int y){return cls.read(cl(q+int2(x,y),u));};
+  bool layers=int(u.front)&3,far=!sp&&!fr&&layers,shaded=far&&!(int(u.front)&8); auto C=[&](int x,int y){return cls.read(cl(q+int2(x,y),u));};
   // far layer falls out of focus, without picking up colors from what is in front of it
   if(far&&P(depth)+P(haze)>0){
     float3 s=0;float w=0;float sg=max(.05,P(depth)*2.);int r=P(depth)>0?3:0; for(int j=-r;j<=r;j++)for(int i=-r;i<=r;i++){float4 z=C(i,j);if(z.r+z.g+z.b>.5)continue;float e=exp(-(i*i+j*j)/(2*sg*sg));s+=e*px(base,q+int2(i,j),u);w+=e;}
@@ -95,12 +95,12 @@ kernel void compose(R base[[texture(0)]],R cls[[texture(1)]],S near[[texture(2)]
   float4 mb=mblur.sample(lin,uv);
   if(P(shadow)>0){ // longer and softer when the sun is low
     float s=0,z=0; float2 w=u.sun; float sf=length(w)>8?1.6:1.;
-    if(u.pocket>.5){if(!sp&&!over)s=C(-int(w.x),-int(w.y)).r;if(far)z=C(-int(w.x*1.5),-int(w.y*1.5)).g;} else{ // the Pocket reads one pixel, so its shadows have hard edges
+    if(u.pocket>.5){if(!sp&&!over)s=C(-int(w.x),-int(w.y)).r;if(shaded)z=C(-int(w.x*1.5),-int(w.y*1.5)).g;} else{ // the Pocket reads one pixel, so its shadows have hard edges
     if(!sp&&!over){for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=C(int(round(i*sf-w.x)),int(round(j*sf-w.y))).r;s/=9;}
-    if(far){for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++)z+=C(int(round(i*sf-w.x*1.5)),int(round(j*sf-w.y*1.5))).g;z/=25;}}
+    if(shaded){for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++)z+=C(int(round(i*sf-w.x*1.5)),int(round(j*sf-w.y*1.5))).g;z/=25;}}
     c*=mix(float3(1),float3(.36,.38,.52),P(shadow)*max(s,z));
   }
-  if(P(ao)>0){float z=far&&u.pocket<.5?mb.g*1.25:0; float s=0; if(!sp&&!over){for(int i=-2;i<=2;i++)s+=C(i,-1).r+C(i,-2).r*.6;s/=8;} c*=1-P(ao)*clamp(z*.75+s*.7,0.,.8);}
+  if(P(ao)>0){float z=shaded&&u.pocket<.5?mb.g*1.25:0; float s=0; if(!sp&&!over){for(int i=-2;i<=2;i++)s+=C(i,-1).r+C(i,-2).r*.6;s/=8;} c*=1-P(ao)*clamp(z*.75+s*.7,0.,.8);}
   float lh=0; if(P(relief)>0){ // brightness as height: slope toward the light gets lighter, in three flat steps
     auto H=[&](int x,int y){return luma(px(base,q+int2(x,y),u));}; float2 n=float2(H(1,0)+.5*H(1,1)+.5*H(1,-1)-H(-1,0)-.5*H(-1,1)-.5*H(-1,-1),H(0,1)+.5*H(1,1)+.5*H(-1,1)-H(0,-1)-.5*H(1,-1)-.5*H(-1,-1));
     float2 L=P(torch)>.01?normalize(u.hero-f+.01):float2(-.6,-.8); lh=clamp(-dot(n,L)*1.6,-1.,1.); lh=mix(lh,floor(lh*3+.5)/3,.5); c*=1+lh*.42*P(relief);

@@ -74,7 +74,7 @@ BOOL neoHasFFmpeg(void){
 }
 @implementation Engine{
   NSString*_dir,*_base; BOOL _loaded,_quit; NSThread*_thread; NSLock*_run,*_swap; Frame*_work,*_ready; long _shown; int _input[2];
-  simd_float2 _hero,_heroV; uint8_t _prev[256*240]; uint32_t _prevRGB[256*240]; float _near[3],_hudCov; int _frontNow; Track _tr8[24]; int _heroT; simd_float2 _pick; Box _box[128]; uint8_t _who[256*240],_z[256*240]; long _count; float _lx,_ly;int _ldx,_ldy; double _emuMs,_gpuMs; double _fps;long _fpsN;double _fpsT;
+  simd_float2 _hero,_heroV; uint8_t _prev[256*240]; uint32_t _prevRGB[256*240]; float _near[3],_hudCov; int _frontNow; BOOL _clear; Track _tr8[24]; int _heroT; simd_float2 _pick; Box _box[128]; uint8_t _who[256*240],_z[256*240]; long _count; float _lx,_ly;int _ldx,_ldy; double _emuMs,_gpuMs; double _fps;long _fpsN;double _fpsT;
   int _draws; int _game; int _prevActive,_prevE; int _drain,_drainC,_pulse,_flash;
   id<MTLDevice> _dev; id<MTLCommandQueue> _q; NSMutableDictionary<NSString*,id<MTLComputePipelineState>>*_k; id<MTLRenderPipelineState> _rp; id<MTLTexture> _src,_lens,_tag,_base2,_cls[2],_eq,_eq2,_map,_n[2],_w[2],_mb[2],_v[2],_d[2],_pr[2],_dv,_lit,_hi,_dr,_out,_full,_raw,_b[2],_tr[2],_lt[2]; id<MTLTexture> _drs[3]; int _flip; id<MTLBuffer> _litB,_wt; U _u; simd_float2 _scroll; double _clock;
 #if FFMPEG
@@ -121,16 +121,18 @@ static inline uint32_t rgb(uint16_t c){uint32_t r=c>>11,g=c>>5&63,b=c&31;g>>=1;r
 -(void)build:(BOOL)split{ Frame*o=_work; const uint16_t*P=gPic; const uint32_t*L=gLayer; size_t S=gStride; int W=gW,H=MIN(gH>240?gH/2:gH,240),st=gH>240?2:1,wide=W==512; o->h=H;o->hires=0;o->rawH=gH; long n=256*H;
   if(wide)for(int y=0;y<gH&&!o->hires;y++)for(int x=0;x<512;x+=2)if(P[y*S+x]!=P[y*S+x+1]){o->hires=1;break;} if(st==2){int d=0;for(int y=0;y+1<gH;y+=2)for(int x=0;x<W;x+=4)d+=P[y*S+x]!=P[(y+1)*S+x];if(d>200)o->hires=2;}
   if(o->hires==1&&st==2)o->hires=2; if(o->hires)for(int y=0;y<gH;y++)for(int x=0;x<512;x++)o->raw[y*512+x]=rgb(P[y*S+(wide?x:x/2)]);
-  int wl=(int)(gP[p_lens]+.5),hud=gP[p_hudspr]>.5||_game==3; static const uint8_t bit[8]={0,1,2,4,8,16,0,0}; memset(o->tag,0,sizeof o->tag); memset(_box,0,sizeof _box); memset(_who,255,sizeof _who); long cov[4]={0},deep[3]={0},open[3]={0};
+  int wl=(int)(gP[p_lens]+.5),hud=gP[p_hudspr]>.5||_game==3; static const uint8_t bit[8]={0,1,2,4,8,16,0,0}; memset(o->tag,0,sizeof o->tag); memset(_box,0,sizeof _box); memset(_who,255,sizeof _who); long cov[4]={0},deep[3]={0},open[3]={0},top[3]={0},see[3]={0};
   for(int y=0;y<H;y++)for(int x=0;x<256;x++){ size_t q=y*st*S+(x<<wide); int i=y*256+x; uint32_t t=L[q],a=t&7,b=t>>8&7,g=bit[a]|bit[b]; if(o->hires&&wide){uint32_t z=L[q+1];g|=bit[z&7]|bit[z>>8&7];if(a!=1&&b!=1&&g&1)t=z,a=t&7,b=t>>8&7;}
     if(o->hires){uint32_t c[4]={rgb(P[q]),rgb(P[q+wide]),rgb(P[q+(st-1)*S]),rgb(P[q+(st-1)*S+wide])},m=0xff000000;for(int k=0;k<24;k+=8)m|=((c[0]>>k&255)+(c[1]>>k&255)+(c[2]>>k&255)+(c[3]>>k&255)+2)/4<<k;o->rgb[i]=m;} else o->rgb[i]=rgb(P[q]);
     int k=split?(x>>6)-1:wl?0:-1; o->lens[i]=k<0?o->rgb[i]:rgb(gShot[1+k][q]); o->tag[i]=g; _z[i]=a==1||b==1?0:t>>3&31;
     if(a==1||b==1){ int p=t>>16&127; if(hud&&((x<30&&y<104)||y<20))continue; Box*e=&_box[p]; if(!e->n){e->x0=e->x1=x;e->y0=y;e->pal=t>>24&7;e->z=(a==1?t:t>>8)>>3&31;} e->x0=MIN(e->x0,x);e->x1=MAX(e->x1,x);e->y1=y;e->n++; _who[i]=p; }
-    else{ for(int k=1;k<4;k++)cov[k]+=g>>k&1; if(a==2||a==3)deep[a-1]+=t>>3&31; for(int k=1;k<3;k++)open[k]+=!(g>>k&1); } }
+    else{ for(int k=1;k<4;k++)cov[k]+=g>>k&1; if(a==2||a==3){deep[a-1]+=t>>3&31;top[a-1]++;see[a-1]+=b>1&&b<6;} for(int k=1;k<3;k++)open[k]+=!(g>>k&1); } }
   // The nearer of the two main layers, by how deep its tiles are drawn, is scenery when it leaves room to see past it
   float f=1.f/n; int near=cov[1]&&(!cov[2]||deep[1]*cov[2]>=deep[2]*cov[1])?1:2,back=3-near; BOOL ok=cov[near]*f>.08&&open[near]*f>.12&&cov[back]+cov[3]>0&&!(cov[back]>cov[near]*1.3f&&cov[near]*f<.25f);
   for(int k=1;k<3;k++)_near[k]=_near[k]*.97f+(ok&&k==near?.03f:0); int other=_frontNow==1?2:1; if(_frontNow&&_near[_frontNow]<.3f)_frontNow=0; if(_near[other]>.7f)_frontNow=other; if(!_frontNow&&_near[2]>.7f)_frontNow=2;
-  _hudCov=_hudCov*.97f+(cov[3]>0&&cov[3]*f<.30f?.03f:0); int fr=(int)(gP[p_front]+.5),hd=(int)(gP[p_hud]+.5); o->front=fr==1?0:4|(fr?fr-1:_frontNow); o->hudOn=hd==0?_hudCov>.5f:hd==2;
+  _hudCov=_hudCov*.97f+(cov[3]>0&&cov[3]*f<.30f?.03f:0); int fr=(int)(gP[p_front]+.5),hd=(int)(gP[p_hud]+.5); o->front=fr==1?0:4|(fr?fr-1:_frontNow);
+  int fl=o->front&3; if(fl==1||fl==2)_clear=see[fl]*(_clear?4:2)>top[fl]; else _clear=NO; if(_clear)o->front|=8; // water and mist show another layer through them, so they cast no shadow
+  o->hudOn=hd==0?_hudCov>.5f:hd==2;
   [self motion:o]; [self hero:o]; _lx+=_ldx;_ly+=_ldy; if(_lx<=48)_ldx=1;if(_lx>=207)_ldx=-1;if(_ly<=48)_ldy=1;if(_ly>=175)_ldy=-1; o->lensAt=(simd_float2){_lx,_ly}; [self health:o];
   [_swap lock]; if(_ready->n!=_shown){o->dv+=_ready->dv;o->cut|=_ready->cut;} o->n=_ready->n+1; Frame*t=_ready;_ready=o;_work=t; [_swap unlock]; }
 // Camera movement from the scenery alone, the nearer layer if there is one
