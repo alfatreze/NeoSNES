@@ -1,0 +1,36 @@
+# Name | group | can the Pocket do it | settings
+Original | Start | |
+Smooth | Classic | Built | sm_bg=1 sm_fr=1 sm_sp=1
+Smooth + Merge | Classic | Built | sm_bg=1 sm_fr=1 sm_sp=1 ded=2
+Dedither | Classic | Built | ded=1
+S-Video | Classic | Built | tv=1
+Composite | Classic | Built | tv=2
+Full Blend | Classic | Built | tv=3
+Layer Lens | Layers | Built, size not measured yet | lens=2
+Low Health Effects | Layers | Built, size not measured yet | health=1
+hq2x | Smoothing | Needs a sharper video mode | sm_bg=2 sm_fr=2 sm_sp=2
+hq4x | Smoothing | Preview only, too detailed for the Pocket | sm_bg=3 sm_fr=3 sm_sp=3
+xBR | Smoothing | Needs a sharper video mode, size unknown | sm_bg=4 sm_fr=4 sm_sp=4
+Flow | Smoothing | Too big as designed | sm_bg=5 sm_fr=5 sm_sp=5
+Painted | Smoothing | Too big as designed | sm_bg=6 sm_fr=6 sm_sp=6
+Ink | Smoothing | Too big as designed | sm_bg=7 sm_fr=7 sm_sp=7
+Color Pop | Layers | Good candidate | pop=1
+Sprite Outline | Layers | Good candidate | outline=1
+Pixel Heroes, Painted World | Layers | Too big as designed | sm_bg=6 sm_fr=6
+Smooth Heroes, Pixel World | Layers | Needs a sharper video mode | sm_sp=4
+Three Depths | Layers | Too big as designed | sm_bg=6 sm_fr=5 sm_sp=7 depth=0.6 haze=0.3
+Drop Shadows | Light | Good candidate | shadow=0.8
+Rim Light | Light | Good candidate | rim=1 shadow=0.5
+Sun and Shade | Light | Good candidate | shadow=0.9 ao=0.6 rim=0.5 hour=16.5
+Real Light | Light | Too big as designed, a coarse version might fit | gi=1 night=0.65 ao=0.5 rim=0.5 ltrail=0.6
+Torch | Light | Possible, one light with simple shadows | torch=1.2 cast=1 night=0.8 rim=0.8 relief=0.4 steps=6
+Light Shafts | Light | Good candidate | shafts=0.8
+Speed | Motion | Trails need sprite history, blur is a good candidate | trail=0.9 rush=0.8 ltrail=0.8
+Glow | Light | Possible, needs a small light map | glow=1.2
+Lantern Night | Light | Possible, needs a small light map | night=0.75 lantern=1 rim=0.5
+Little Diorama | Inspired by | Octopath style. Parts could fit | tilt=0.7 ao=0.5 glow=0.9 shadow=0.7 rim=0.55 motes=0.7 depth=0.45 haze=0.3 vign=0.55 shafts=0.35 hour=16.8
+Deep Well | Inspired by | Animal Well style. Steps and rim could fit, mist is too big | night=0.9 gi=0.9 ltrail=0.5 torch=1.1 torchr=80 cast=0.9 rim=1 steps=5 fog=0.75 relief=0.5 vign=0.5
+Living Mist | Inspired by | Animal Well style. Too big as designed | fog=0.9 night=0.25 rim=0.4 steps=6
+Cell Block | Inspired by | Dead Cells style. Relief could fit | relief=1 torch=0.9 torchr=110 night=0.55 pop=0.35 rim=0.8 glow=0.5 gi=0.6 trail=0.6 ltrail=0.7
+Around the Clock | Inspired by | Sea of Stars style. Good candidate without the glow | cycle=1 lantern=0.7 shadow=0.85 ao=0.4 gi=0.7
+Storybook Night | Inspired by | Too big as designed | night=0.7 lantern=0.8 sm_bg=6 sm_fr=6 sm_sp=6 glow=0.6 fog=0.35 rim=0.4
