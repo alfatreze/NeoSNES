@@ -71,8 +71,24 @@ Looks for fast games, and full scenes inspired by modern pixel art games.
 | [Around the Clock](motion-and-inspired.md#around-the-clock) | Inspired by Sea of Stars: a full day passes in 90 seconds. |
 | [Storybook Night](motion-and-inspired.md#storybook-night) | A painted night with lanterns, glow, and light mist. |
 
+## [Screens](screens.md)
+
+Picture tubes, worked out from how they work.
+
+| Look | What it does |
+|---|---|
+| [PVM-20L5](screens.md#pvm-20l5) | Sony's 20 inch studio monitor. Fine stripes and thin, sharp scanlines. |
+| [PVM-2030](screens.md#pvm-2030) | Sony's older 20 inch monitor, with stripes almost twice as wide. |
+| [Living Room TV](screens.md#living-room-tv) | A home TV with a slot mask, a composite cable, a softer beam, and a cooler white. |
+| [PC Monitor](screens.md#pc-monitor) | A small monitor with round dots and a very sharp beam. |
+| [Green P1](screens.md#green-p1) | The green screen of early computers and oscilloscopes. |
+| [Long Glow P39](screens.md#long-glow-p39) | A green screen with a slow glow, so movement leaves a trail. |
+| [Amber P3](screens.md#amber-p3) | The amber screen of office terminals. |
+| [Black and White](screens.md#black-and-white) | An old black and white TV. |
+| [Radar P7](screens.md#radar-p7) | A blue flash, then a yellow-green glow that lasts for seconds. |
+
 ## How the pictures are made
 
-Both sides show the same frame of the same game, straight from NeoSNES at four dots for each game pixel, without any scaling. Close-ups are enlarged two times, on both sides. The files are lossless.
+Both sides show the same frame of the same game, straight from NeoSNES at four dots for each game pixel, without any scaling. Close-ups are enlarged two times, on both sides. The files are lossless. The pictures of the screens are the exception: they are drawn larger and lightly compressed.
 
 The games shown belong to their owners. NeoSNES does not include any games.

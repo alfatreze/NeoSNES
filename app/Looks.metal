@@ -181,3 +181,49 @@ vertex V vs(uint i[[vertex_id]],constant float4&r[[buffer(0)]]){float2 c=float2(
 fragment float4 fs(V v[[stage_in]],S a[[texture(0)]],S b[[texture(1)]],constant float4&k[[buffer(0)]]){
   constexpr sampler sh(coord::normalized,address::clamp_to_edge,filter::linear); float2 uv=v.uv; bool raw=k.z>.5||uv.x<k.x; if(k.x>0&&abs(uv.x-k.x)<.0012)return float4(1);
   float2 z=raw?float2(b.get_width(),b.get_height()):float2(a.get_width(),a.get_height()); float2 w=float2(uv.x,uv.y*(raw?k.w:k.y)),t=w*z,f=fwidth(t); float2 s=floor(t)+clamp(fract(t)/max(f,1e-4),0.,.5)+clamp((fract(t)-1)/max(f,1e-4)+.5,0.,.5); s=mix(t,s,step(f,1)); return float4((raw?b:a).sample(sh,s/z).rgb,1);}
+
+// ---- 7. The tube. Sizes are in millimeters on the glass, see docs/screens.md
+struct Tube{int comp,kind,mono;float w,h,pitch,slot,vp,web,spot0,spotI,corner,conv,sag,veil,gamma,T;float M[9];float now[2],fall[4],keep[2][4];float wire[2];float fir[25],halo[1089];};
+struct C{float4 box,mean;float2 tile;float lines,W,gain,halo,room,cap,compare,phase,fresh,comp,used,swap;};
+constant float MM=3; // one cell of the glass halo
+static float gau(float x,float s){return exp(-.5*x*x/(s*s))/(s*2.5066283);}
+static float3 row(R o,int x,uint l){x=clamp(x,0,1023);float3 c=0;for(uint j=0;j<4;j++)c+=o.read(uint2(x,l*4+j)).rgb;return c/4;}
+static float turn(int x,uint l,constant C&c){return 6.2831853*fract(float(x)/6+fract((float(l)+c.phase)/3));} // color cycle: six samples long, a third further on each line
+kernel void crt_encode(R o[[texture(0)]],W w[[texture(1)]],constant C&c[[buffer(0)]],uint2 g[[thread_position_in_grid]]){
+  if(g.y>=uint(c.lines))return; float y=0,i=0,q=0,a=0,b=0,d=0; for(int k=-20;k<=20;k++){float3 v=row(o,int(g.x)+k,g.y);float e=gau(k,.7315),f=gau(k,3.0947),h=gau(k,6.7052);y+=e*dot(v,float3(.299,.587,.114));i+=f*dot(v,float3(.596,-.274,-.322));q+=h*dot(v,float3(.211,-.523,.312));a+=e;b+=f;d+=h;}
+  float p=turn(g.x,g.y,c); w.write(float4(y/a+i/b*cos(p)+q/d*sin(p),0,0,0),g);}
+kernel void crt_split(R o[[texture(0)]],W w[[texture(1)]],constant C&c[[buffer(0)]],uint2 g[[thread_position_in_grid]]){
+  float y=0;for(int k=-3;k<=2;k++)y+=o.read(uint2(clamp(int(g.x)+k,0,1023),g.y)).r/6; w.write(float4(y,o.read(g).r-y,0,0),g);}
+// Game picture to beam current
+kernel void crt_signal(R o[[texture(0)]],R yc[[texture(1)]],W w[[texture(2)]],constant C&c[[buffer(0)]],constant Tube&t[[buffer(1)]],uint2 g[[thread_position_in_grid]]){
+  if(g.y>=uint(c.lines)){w.write(float4(0),g);return;} float3 v=0;
+  if(c.comp>.5){float i=0,q=0,a=0,b=0;for(int k=-20;k<=20;k++){int x=clamp(int(g.x)+k,0,1023);float r=yc.read(uint2(x,g.y)).g*2,p=turn(x,g.y,c),e=gau(k,4.0231),f=gau(k,6.7052);i+=e*r*cos(p);q+=f*r*sin(p);a+=e;b+=f;} i/=a;q/=b;float y=yc.read(g).r;v=float3(y+.956*i+.619*q,y-.272*i-.647*q,y-1.106*i+1.703*q);}
+  else for(int k=0;k<25;k++)v+=t.fir[k]*row(o,int(g.x)+k-12,g.y);
+  v=pow(clamp(v,0.,1.1),t.gamma); if(t.mono)v=dot(v,float3(.299,.587,.114)); w.write(float4(v,1),g);}
+// Light still coming from earlier pictures. now is the share given off in the first one
+kernel void crt_fade(R i[[texture(0)]],R was[[texture(1)]],W next[[texture(2)]],W light[[texture(3)]],constant C&c[[buffer(0)]],constant Tube&t[[buffer(1)]],uint2 g[[thread_position_in_grid]]){
+  float I=i.read(g).r; float4 f(t.fall[0],t.fall[1],t.fall[2],t.fall[3]),b=was.read(g)*f; float2 l=0; for(int k=0;k<2;k++)l[k]=max(t.now[k]*I+dot(b,float4(t.keep[k][0],t.keep[k][1],t.keep[k][2],t.keep[k][3])),0.);
+  if(t.mono<2)l.y=0; light.write(float4(l,0,1),g); if(c.fresh>.5)next.write(b+I,g);}
+// The whole screen in 3 mm cells, then the ring of light the faceplate sends back
+kernel void crt_low(R i[[texture(0)]],W o[[texture(1)]],constant C&c[[buffer(0)]],constant Tube&t[[buffer(1)]],uint2 g[[thread_position_in_grid]]){
+  float2 p=(float2(g)+.5)*MM,d(t.w/1024,t.h/224); int2 q=int2(floor(p/d)); float3 a=0; for(int y=-3;y<=3;y++)for(int x=-10;x<=10;x++){int2 k=q+int2(x,y);if(k.x<0||k.y<0||k.x>1023||k.y>=int(c.lines))continue;float2 e=(float2(k)+.5)*d-p;a+=i.read(uint2(k)).rgb*gau(e.x,1.2)*gau(e.y,1.2);} o.write(float4(a*d.x*d.y,1),g);}
+kernel void crt_halo(R i[[texture(0)]],W o[[texture(1)]],constant Tube&t[[buffer(1)]],uint2 g[[thread_position_in_grid]]){
+  float3 a=0; for(int y=0;y<33;y++)for(int x=0;x<33;x++){int2 k=int2(g)+int2(x,y)-16;if(k.x>=0&&k.y>=0&&k.x<int(i.get_width())&&k.y<int(i.get_height()))a+=i.read(uint2(k)).rgb*t.halo[y*33+x];} o.write(float4(a,1),g);}
+// Spreads each line sideways at the size it will be shown, and keeps the average spot size for the step down the screen
+kernel void crt_beam(R i[[texture(0)]],W charge[[texture(1)]],W spot[[texture(2)]],constant C&c[[buffer(0)]],constant Tube&t[[buffer(1)]],uint2 g[[thread_position_in_grid]]){
+  if(g.y>=uint(c.lines))return; float px=c.box.z/c.W,x=c.box.x+(g.x+.5)*px,z=1+t.sag*c.mean.w,d=t.w/1024,H=t.h*c.lines/224,y=(g.y+.5)/c.lines*H-H/2; float3 Q=0,S=1;
+  for(int n=0;n<(t.mono?t.mono:3);n++){float u=(x-t.w/2)/z,h=u/(t.w/2);if(!t.mono)u-=(n-1)*t.conv*h*h*h; float fat=1+(t.corner-1)*clamp((u*u+y*y)/(t.w*t.w/4+H*H/4),0.,1.),at=(u+t.w/2)/d-.5; int R0=min(int(ceil(3.6*sqrt(t.spot0*t.spot0+t.spotI*t.spotI*1.1)*fat/d)),14),m=int(floor(at+.5)); float q=0,s=0;
+    for(int k=m-R0;k<=m+R0;k++){if(k<0||k>1023)continue;float I=i.read(uint2(k,g.y))[n];float v=(t.spot0*t.spot0+t.spotI*t.spotI*min(I,1.2))*fat*fat,w=I*gau((k-at)*d,sqrt(v+px*px/12));q+=w;s+=w*v;} Q[n]=q*d;S[n]=q>1e-9?sqrt(s/q):t.spot0;}
+  charge.write(float4(Q,1),g);spot.write(float4(S,1),g);}
+fragment float4 crt_show(V v[[stage_in]],R charge[[texture(0)]],R spot[[texture(1)]],S glass[[texture(2)]],S mask[[texture(3)]],S src[[texture(4)]],constant C&c[[buffer(0)]],constant Tube&t[[buffer(1)]]){
+  constexpr sampler rep(coord::normalized,address::repeat,filter::linear,mip_filter::linear,max_anisotropy(4)); float H=t.h*c.lines/224,p=t.h/224; float2 at=c.box.xy+v.uv*c.box.zw; float py=fwidth(at.y);
+  if(c.compare>0&&abs(v.uv.x-c.compare)<.0012)return float4(1);
+  if((v.uv.x<c.compare)!=(c.swap>.5)){float2 z(src.get_width(),src.get_height()),w=at/float2(t.w,H)*float2(1,c.used)*z,f=fwidth(w),s=floor(w)+clamp(fract(w)/f,0.,.5)+clamp((fract(w)-1)/f+.5,0.,.5);return float4(src.sample(lin,mix(w,s,step(f,1))/z).rgb,1);}
+  float z=1+t.sag*c.mean.w,y=(at.y-H/2)/z+H/2; int l=int(floor(y/p-.5)); uint X=min(uint(v.uv.x*c.W),uint(c.W)-1); float3 e=0;
+  for(int k=l-2;k<=l+3;k++){if(k<0||k>=int(c.lines))continue;float3 s=spot.read(uint2(X,k)).rgb;s=sqrt(s*s+py*py/12);float d=y-(k+.5)*p;e+=charge.read(uint2(X,k)).rgb*exp(-.5*d*d/(s*s))/(s*2.5066283);} e*=p/(z*z);
+  if(t.kind){e*=mask.sample(rep,at/c.tile,bias(-.5)).rgb;for(int k=0;k<2;k++){float s=sqrt(.0004+py*py/12),d=at.y-t.wire[k];e*=1-.75*.02/s*exp(-.5*d*d/(s*s));}}
+  e+=glass.sample(lin,at/MM/float2(glass.get_width(),glass.get_height())).rgb*c.halo+c.mean.rgb*t.veil;
+  float3 L(dot(e,float3(t.M[0],t.M[1],t.M[2])),dot(e,float3(t.M[3],t.M[4],t.M[5])),dot(e,float3(t.M[6],t.M[7],t.M[8]))); L=L*c.gain+c.room*t.T*.6*.25;
+  float Y=dot(L,float3(.2126,.7152,.0722)),lo=min3(L.r,L.g,L.b);if(lo<0)L=Y+(L-Y)*(Y/max(Y-lo,1e-9)); // colors this display cannot show move toward gray
+  L=max(L,0.);float m=max3(L.r,L.g,L.b),K=c.cap-.3;if(m>K)L*=(K+.3*(1-exp(-(m-K)/.3)))/m;
+  return float4(select(1.055*pow(max(L,1e-9),1/2.4)-.055,12.92*L,L<=.0031308),1);}

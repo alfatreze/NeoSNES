@@ -1,6 +1,6 @@
 # Light
 
-[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · [Layers](layers.md) · **Light** · [Motion and Inspired By](motion-and-inspired.md)
+[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · [Layers](layers.md) · **Light** · [Motion and Inspired By](motion-and-inspired.md) · [Screens](screens.md)
 
 Shadows, lanterns, and sunbeams that react to what is on screen.
 
@@ -70,4 +70,4 @@ Night falls, and every character carries a small lantern.
 
 *A Link to the Past.* On the Pocket: possible, needs a small light map.
 
-[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · [Layers](layers.md) · **Light** · [Motion and Inspired By](motion-and-inspired.md)
+[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · [Layers](layers.md) · **Light** · [Motion and Inspired By](motion-and-inspired.md) · [Screens](screens.md)

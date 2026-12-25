@@ -38,18 +38,25 @@ Soft shapes with clear color areas, like paint. New for NeoSNES.
 
 ![Painted next to the original](docs/images/painted.webp)
 
+### PVM-20L5
+
+A Sony studio monitor, modeled from the beam to the glass.
+
+![PVM-20L5 next to the original](docs/images/screen-pvm-20l5.webp)
+
 ### Around the Clock
 
 Inspired by Sea of Stars: a full day passes in 90 seconds. These are two moments of it.
 
 ![Around the Clock next to the original](docs/images/around-the-clock.webp)
 
-**[See all 34 looks](docs/README.md):** [Classic](docs/classic.md), [Smoothing](docs/smoothing.md), [Layers](docs/layers.md), [Light](docs/light.md), [Motion and Inspired By](docs/motion-and-inspired.md)
+**[See all 44 looks](docs/README.md):** [Classic](docs/classic.md), [Smoothing](docs/smoothing.md), [Layers](docs/layers.md), [Light](docs/light.md), [Motion and Inspired By](docs/motion-and-inspired.md), [Screens](docs/screens.md)
 
 ## What it does
 
-- **Looks:** over 30 presets, from simple smoothing to real light that walls and characters block. Every setting can be changed live and saved as your own look.
+- **Looks:** over 40 presets, from simple smoothing to real light that walls and characters block. Every setting can be changed live and saved as your own look.
 - **Pocket mode:** shows only what an Analogue Pocket core could plausibly do. Settings marked with a seal are built into a core already, the ones with a question mark are estimates, and the rest are off.
+- **Screens:** nine picture tubes, from a Sony studio monitor to a green computer screen, modeled from the beam to the glass.
 - **Split view:** compare any look with the original, or Pocket mode with the full effects.
 - **Game browser:** covers or a list, with categories and a search that knows names, genres, regions, and the extra chips inside cartridges. Try "superfx" or "sa1".
 - **Settings per game:** kept in one small file for each game.
@@ -110,6 +117,7 @@ Game controllers should work too, but have not been tested yet. Click a characte
 - `core/`: Snes9x, plus the layer output in `gfx.cpp`, `gfx.h`, and `tileimpl*`
 - `app/Engine.m`: runs the core, finds the hero and the front scenery, and draws the picture
 - `app/Looks.metal`: the effects
+- `app/Tubes.h`: the numbers for each picture tube
 - `app/Looks.txt`, `app/Params.h`, `app/Genres.txt`: the presets, the settings, and the genres
 - `app/main.swift`, `app/Library.swift`: the window and the game browser
 - `tests/check.m`: draws a scene with any look, without a window

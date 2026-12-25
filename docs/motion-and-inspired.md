@@ -1,6 +1,6 @@
 # Motion and Inspired By
 
-[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · [Layers](layers.md) · [Light](light.md) · **Motion and Inspired By**
+[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · [Layers](layers.md) · [Light](light.md) · **Motion and Inspired By** · [Screens](screens.md)
 
 Looks for fast games, and full scenes inspired by modern pixel art games.
 
@@ -62,4 +62,4 @@ A painted night with lanterns, glow, and light mist.
 
 *Secret of Mana.* On the Pocket: too big as designed.
 
-[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · [Layers](layers.md) · [Light](light.md) · **Motion and Inspired By**
+[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · [Layers](layers.md) · [Light](light.md) · **Motion and Inspired By** · [Screens](screens.md)

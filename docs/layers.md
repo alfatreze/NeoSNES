@@ -1,6 +1,6 @@
 # Layers
 
-[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · **Layers** · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md)
+[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · **Layers** · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md) · [Screens](screens.md)
 
 NeoSNES knows which layer drew every pixel, so each one can get its own treatment.
 
@@ -62,4 +62,4 @@ Every depth gets its own treatment: soft and hazy far away, smooth in front, and
 
 *Chrono Trigger.* On the Pocket: too big as designed.
 
-[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · **Layers** · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md)
+[All looks](README.md) · [Classic](classic.md) · [Smoothing](smoothing.md) · **Layers** · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md) · [Screens](screens.md)

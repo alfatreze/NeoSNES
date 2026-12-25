@@ -34,3 +34,13 @@ Living Mist | Inspired by | Animal Well style. Too big as designed | fog=0.9 nig
 Cell Block | Inspired by | Dead Cells style. Relief could fit | relief=1 torch=0.9 torchr=110 night=0.55 pop=0.35 rim=0.8 glow=0.5 gi=0.6 trail=0.6 ltrail=0.7
 Around the Clock | Inspired by | Sea of Stars style. Good candidate without the glow | cycle=1 lantern=0.7 shadow=0.85 ao=0.4 gi=0.7
 Storybook Night | Inspired by | Too big as designed | night=0.7 lantern=0.8 sm_bg=6 sm_fr=6 sm_sp=6 glow=0.6 fog=0.35 rim=0.4
+PVM-20L5 | Screens | The Pocket has its own CRT display mode | scr=1
+PVM-2030 | Screens | The Pocket has its own CRT display mode | scr=2
+Living Room TV | Screens | The Pocket has its own CRT display mode | scr=3
+PC Monitor | Screens | The Pocket has its own CRT display mode | scr=4
+Green P1 | Screens | Too fine for the Pocket screen | scr=5
+Long Glow P39 | Screens | Needs memory of past pictures | scr=6
+Amber P3 | Screens | Too fine for the Pocket screen | scr=7
+Black and White | Screens | Too fine for the Pocket screen | scr=8
+Radar P7 | Screens | Needs memory of past pictures | scr=9
+PVM Close-up | Screens | Too fine for the Pocket screen | scr=1 zoom=6 gain=1.25

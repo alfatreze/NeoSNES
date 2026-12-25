@@ -1,6 +1,6 @@
 # Classic
 
-[All looks](README.md) · **Classic** · [Smoothing](smoothing.md) · [Layers](layers.md) · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md)
+[All looks](README.md) · **Classic** · [Smoothing](smoothing.md) · [Layers](layers.md) · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md) · [Screens](screens.md)
 
 The filters built for the Pocket core, plus the way old TVs blended pixels.
 
@@ -54,4 +54,4 @@ The softest TV signal. Checkerboards disappear completely.
 
 *Super Mario World.* On the Pocket: built.
 
-[All looks](README.md) · **Classic** · [Smoothing](smoothing.md) · [Layers](layers.md) · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md)
+[All looks](README.md) · **Classic** · [Smoothing](smoothing.md) · [Layers](layers.md) · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md) · [Screens](screens.md)

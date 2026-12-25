@@ -38,6 +38,13 @@ X(who,"Layers","Rim and outline on",0,1,0,"Everyone|Hero",2) \
 X(lens,"Layers","Layer Lens",0,7,0,"Off|Sprites Only|Hide Sprites|Background 1 Only|Background 2 Only|Background 3 Only|Hide Background 1|Split View",0) \
 X(area,"Layers","Lens area",0,2,0,"Moving Circle|Right Half|Full Screen",0) \
 X(health,"Layers","Low Health Effects",0,1,0,"toggle",0) \
+X(scr,"Screen","Screen",0,9,0,"Off|PVM-20L5|PVM-2030|Living Room TV|PC Monitor|Green P1|Long Glow P39|Amber P3|Black and White|Radar P7",2) \
+X(cable,"Screen","Cable",0,2,0,"Auto|RGB|Composite",2) \
+X(zoom,"Screen","Magnify",1,16,1,"",2) \
+X(gain,"Screen","Brightness",0.5,2,1,"",2) \
+X(halo,"Screen","Glass halo",0,2,1,"",2) \
+X(room,"Screen","Room light",0,1,0,"",2) \
+X(peaks,"Screen","HDR highlights",0,1,1,"toggle",2) \
 X(front,"This game","Front scenery",0,4,0,"Auto|None|Background 1|Background 2|Both",0) \
 X(hud,"This game","Status display",0,2,0,"Auto|None|Background 3",0) \
 X(hudspr,"This game","Plain edge sprites",0,1,0,"toggle",0)

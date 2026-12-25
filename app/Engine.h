@@ -1,5 +1,6 @@
 #import <Cocoa/Cocoa.h>
 #import <MetalKit/MetalKit.h>
+#import <simd/simd.h>
 typedef struct { const char *key, *section, *label; float min, max, def; const char *options; int pocket; } NeoParam; // pocket: 0 built into a core, 1 an estimate, 2 not as designed
 extern const NeoParam kParams[]; extern const int kParamCount; extern float gP[64];
 @interface Engine : NSObject <MTKViewDelegate>
@@ -15,6 +16,7 @@ extern const NeoParam kParams[]; extern const int kParamCount; extern float gP[6
 - (BOOL)readState:(NSString *)path;
 - (void)runFrames:(int)n;                       // as fast as possible, for tests
 - (BOOL)render; - (NSData *)png:(BOOL)original;
+- (NSData *)screen:(int)w :(int)h box:(simd_float4)box; // the tube's picture, part of the glass in millimeters
 - (NSString *)stats; - (void)heroAtMouse; - (NSString *)soundReport;
 @end
 BOOL neoHasFFmpeg(void); // hq2x, hq4x, and xBR

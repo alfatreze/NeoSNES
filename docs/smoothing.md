@@ -1,6 +1,6 @@
 # Smoothing
 
-[All looks](README.md) · [Classic](classic.md) · **Smoothing** · [Layers](layers.md) · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md)
+[All looks](README.md) · [Classic](classic.md) · **Smoothing** · [Layers](layers.md) · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md) · [Screens](screens.md)
 
 The same moment for all six, so they are easy to compare.
 
@@ -54,4 +54,4 @@ Smooth shapes with stronger dark lines. New for NeoSNES.
 
 *Yoshi's Island.* On the Pocket: too big as designed.
 
-[All looks](README.md) · [Classic](classic.md) · **Smoothing** · [Layers](layers.md) · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md)
+[All looks](README.md) · [Classic](classic.md) · **Smoothing** · [Layers](layers.md) · [Light](light.md) · [Motion and Inspired By](motion-and-inspired.md) · [Screens](screens.md)
